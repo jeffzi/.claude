@@ -1,0 +1,14 @@
+# No [settings] or [env]: they would make every clone run `mise trust`.
+min_version = "2026.10.12"
+
+[tools]
+# Same major as @types/node in package.json.
+node = "26"
+"aqua:evilmartians/lefthook" = "2"
+"aqua:gitleaks/gitleaks" = "8"
+"aqua:go-task/task" = "3"
+"aqua:koalaman/shellcheck" = "0"
+"aqua:lycheeverse/lychee" = "0"
+"aqua:mvdan/sh" = "3"
+"aqua:rhysd/actionlint" = "1"
+"aqua:zizmorcore/zizmor" = "1"

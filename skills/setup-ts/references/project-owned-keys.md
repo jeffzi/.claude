@@ -4,19 +4,21 @@ Keys the template ships with a default value but the project may freely override
 reconcile bucket — read them (so they aren't miscounted as removals) but keep their value as-is.
 Never surface as drift.
 
-| File                             | Owned keys                                                                                                                                    |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.oxlintrc.json`                 | `overrides` (entries and extra rules), `ignorePatterns`                                                                                       |
-| `.markdownlint-cli2.jsonc`       | `ignores` (project may add entries)                                                                                                           |
-| `fallow.json` → `.fallowrc.json` | `entry`                                                                                                                                       |
-| `cspell.json`                    | `words`                                                                                                                                       |
-| `tsconfig.build.json`            | `outDir`, `rootDir`, `include`                                                                                                                |
-| `tsconfig.json`                  | `paths`                                                                                                                                       |
-| `vitest.config.ts`               | `coverage.thresholds` values                                                                                                                  |
-| `lefthook.yml`                   | project-added hooks and commands                                                                                                              |
-| `AGENTS.md`                      | Every section except `## Commands`, `## Linter and type-checker configuration`, `## Module layout`, `## Doc comments`, `## Spelling (cspell)` |
-| `package.json`                   | Every top-level key except `scripts` and `devDependencies`                                                                                    |
-| `.github/workflows/*.yml`        | project-added jobs, steps, and matrix entries                                                                                                 |
+| File                             | Owned keys                                                                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.oxlintrc.json`                 | `overrides` (entries and extra rules), `ignorePatterns`                                                                                                          |
+| `.markdownlint-cli2.jsonc`       | `ignores` (project may add entries)                                                                                                                              |
+| `fallow.json` → `.fallowrc.json` | `entry`                                                                                                                                                          |
+| `cspell.json`                    | `words` (project-added entries; the template's own words are adds)                                                                                               |
+| `tsconfig.build.json`            | `outDir`, `rootDir`, `include`                                                                                                                                   |
+| `tsconfig.json`                  | `paths`                                                                                                                                                          |
+| `vitest.config.ts`               | `coverage.thresholds` values                                                                                                                                     |
+| `lefthook.yml`                   | none (project-added commands surface as removal candidates)                                                                                                      |
+| `mise.toml`                      | `[tools]` version ranges, and project-added tools                                                                                                                |
+| `Taskfile.yml`                   | project-added tasks and vars                                                                                                                                     |
+| `AGENTS.md`                      | Every section except `## Commands`, `## Tools (mise)`, `## Linter and type-checker configuration`, `## Module layout`, `## Doc comments`, `## Spelling (cspell)` |
+| `package.json`                   | Every top-level key except `scripts` and `devDependencies`                                                                                                       |
+| `.github/workflows/*.yml`        | project-added jobs                                                                                                                                               |
 
 `.oxlintrc.json` `overrides` is owned at the entry level, not the rule level: a project may add
 entries, add globs, and add rules, but every rule the template sets inside an override entry is a
@@ -29,5 +31,5 @@ Within `devDependencies`, version ranges are project-owned — only the key set 
 (presence/absence); version bumps are `/upgrade-ts`'s job.
 
 Everything else is a house rule — in particular `tsconfig.json` `include` and `noEmit`, which carry
-the tests-are-type-checked rule: `tsconfig.json` is the check/editor config covering `src` +
-`tests`, `tsconfig.build.json` is the emit config covering `src` only.
+the tests-are-type-checked rule: `tsconfig.json` is the check/editor config covering `src`, `tests`,
+`scripts` and `vitest.config.ts`, `tsconfig.build.json` is the emit config covering `src` only.

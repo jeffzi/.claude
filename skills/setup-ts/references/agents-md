@@ -7,22 +7,28 @@ this file.
 
 ## Commands
 
-- `npm run build` — compile with `tsc -p tsconfig.build.json`
-- `npm test` — `vitest run --coverage`; coverage thresholds fail the run, and untested `src/` files
-  count against them
-- `npm run check` — every pre-commit hook over all tracked and untracked files (lint, markdown,
-  formatting, workflow lint/audit, type-aware lint, spelling, types), plus dead code and publish
-  hygiene (`publint` + `@arethetypeswrong/cli`). The lint, markdown, and formatting hooks rewrite
-  files in place. The dead-code hook scores complexity against the coverage `npm test` writes and
-  refuses to run when a `src/` file is newer than that report, so run `npm test` first after
-  editing `src/`. It runs in `check` and `pre-push` (right after `npm test`), never at pre-commit.
-  Run before committing.
-- `npm run fix` — auto-fix lint, markdown, and formatting, then remove unused exports, dependencies,
-  and enum members (`fallow fix`). Deletes code — review the diff before committing.
-- `npm run check:security` — surface security candidates (`fallow security`). Candidates need
-  verification; they are not confirmed vulnerabilities. Not part of `check`.
-- `npm run check:package` — the publish-hygiene step of `check` (`publint` +
-  `@arethetypeswrong/cli`), run on its own.
+`Taskfile.yml` is the only entry point (`task --list`); the git hooks only call tasks.
+
+- `task install` — install the pinned tools, the npm dependencies and the git hooks
+- `task test` — run the tests with coverage; coverage thresholds fail the run. Arguments after `--`
+  go to Vitest, which then runs without coverage.
+- `task check` — every check; run before committing. Fixing steps rewrite files in place. The
+  quality step refuses a coverage report older than `src/`, `tests/` or `vitest.config.ts`: run
+  `task test` first. `ONLY=<names>` runs some steps; files after `--` narrow them. Security
+  candidates never fail the run: verify each before reporting it.
+- `task fix` — auto-fix, then delete unused exports, dependencies and enum members. Review the diff.
+- `task build` — compile `src/` to `dist/`
+- `task check-package` — pack the package, install it in an empty app and import every entry. CI
+  runs it.
+
+## Tools (mise)
+
+`mise.toml` holds tool ranges; `mise.lock` pins exact versions and checksums. To change a range,
+edit `mise.toml`, run
+`mise lock --minimum-release-age 3d --platform macos-arm64,linux-x64,windows-x64`, and commit both.
+
+When `mise` is missing, ask the person to install it (<https://mise.jdx.dev/installing-mise.html>)
+and never install it yourself; once it is there, run `mise exec -- task install`.
 
 ## Linter and type-checker configuration
 
@@ -79,6 +85,7 @@ unchanged into an unrelated repository.
    alone", "it is one of several alike", "reusable later", "keeps the importer small", "matches the
    existing small modules". Small modules already in the tree are debt, not precedent: report one
    that has a home and no block, and fold it when asked.
+
 5. **Never pool.** Merging two modules when neither imports the other is pooling, whatever the file
    count gained. A module's name says what everything in it does; a name that fits only because it
    is wide (`helpers`, `common`, `shared`, `core`, `misc`) marks a pool. The generic-helpers module

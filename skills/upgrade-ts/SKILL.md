@@ -1,11 +1,12 @@
 ---
 name: upgrade-ts
-description: Upgrades all TypeScript dependencies with npm, normalizes package.json ranges, then runs tsc, oxlint/oxfmt, and vitest.
+description: Upgrades all TypeScript dependencies with npm and the mise tools, normalizes package.json ranges, then runs tsc, oxlint/oxfmt, and vitest.
 allowed-tools: >
   Read, Grep, Edit, Bash(npm update:*),
   Bash(npm outdated:*), Bash(npm install:*),
   Bash(npm list:*), Bash(npx tsc:*),
-  Bash(npx oxlint:*), Bash(npx oxfmt:*), Bash(npx vitest:*)
+  Bash(npx oxlint:*), Bash(npx oxfmt:*), Bash(npx vitest:*),
+  Bash(mise lock:*), Bash(mise install:*), Bash(mise exec -- task check:*)
 model: sonnet
 effort: medium
 ---
@@ -32,6 +33,7 @@ devDependencies. On a different package manager or toolchain, say so and stop.
 | Run type checks                 | Running type checks          |
 | Run lint and format checks      | Running lint checks          |
 | Run tests                       | Running tests                |
+| Upgrade mise tools              | Upgrading mise tools         |
 
 If a conditional step is skipped (e.g., no changes needed), mark its task completed immediately.
 
@@ -64,8 +66,9 @@ If a conditional step is skipped (e.g., no changes needed), mark its task comple
    packages that are now installed. Update caret ranges to `^MAJOR.MINOR.0` based on the installed
    version. This covers two cases: raising the minor floor (e.g., `^2.0.0` with 2.4.4 installed →
    `^2.4.0`) and normalizing stale patch pins (e.g., `^2.4.4` → `^2.4.0`). Leave ranges alone when
-   they already match the `^MAJOR.MINOR.0` pattern and the minor hasn't changed. Skip exact pins. If
-   no changes needed, skip to step 7.
+   they already match the `^MAJOR.MINOR.0` pattern and the minor hasn't changed. Skip exact pins and
+   `overrides`: an override's patch is the fixed version of an advisory. If no changes needed, skip
+   to step 7.
 
 6. Run `npm install` again to ensure the updated constraints work (skip if no changes were made)
 
@@ -76,6 +79,11 @@ If a conditional step is skipped (e.g., no changes needed), mark its task comple
    modified by auto-fixes)
 
 9. Run `npx vitest run` to verify all tests still pass (if test files exist)
+
+10. If `mise.toml` exists, run `mise lock --bump --minimum-release-age 3d --platform
+    macos-arm64,linux-x64,windows-x64`, then `mise install --locked`, then `mise exec -- task check
+    ONLY=mise-lock`. A gap means a tool release lacks an asset for a platform: report it. Without
+    `mise.toml`, skip this step.
 
 ## Important Notes
 

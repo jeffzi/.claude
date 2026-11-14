@@ -4,15 +4,15 @@
   "private": true,
   "description": "",
   "license": "MIT",
+  "files": [
+    "dist"
+  ],
   "type": "module",
-  "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "check": "lefthook run check",
-    "check:package": "npm run build && publint --strict && attw --pack . --profile esm-only",
-    "check:security": "fallow security",
-    "fix": "lefthook run check --command lint --command md --command fmt && fallow fix --yes --no-create-config",
-    "prepare": "test -d .git && lefthook install || true",
-    "test": "vitest run --coverage"
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.0",
@@ -22,22 +22,24 @@
     "@vitest/coverage-istanbul": "^4.1.0",
     "cspell": "^10.2.0",
     "fallow": "^3.21.0",
-    "lefthook": "^2.1.0",
     "markdownlint-cli2": "^0.23.0",
     "oxfmt": "^0.65.0",
     "oxlint": "^1.80.0",
     "oxlint-tsgolint": "^7.0.0",
     "publint": "^0.3.0",
+    "smol-toml": "^1.9.0",
     "tsx": "^4.23.0",
     "typescript": "^7.0.0",
     "vitest": "^4.1.0"
   },
   "overrides": {
     "markdownlint-cli2": {
-      "js-yaml": "^5.2.2"
+      "js-yaml": "^5.2.2",
+      "katex": "^0.19.1",
+      "re2js": "^2.8.8"
     }
   },
   "engines": {
-    "node": ">=22"
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   }
 }

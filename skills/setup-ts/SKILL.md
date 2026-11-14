@@ -3,7 +3,7 @@ name: setup-ts
 description: Scaffolds or reconciles the house TypeScript tooling config (init | update), then chains upgrade-ts.
 argument-hint: init | update
 disable-model-invocation: true
-allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(cp:*), Bash(ls:*), Bash(mkdir:*), Bash(ln:*), Bash(diff:*), Skill
+allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(cp:*), Bash(ls:*), Bash(mkdir:*), Bash(ln:*), Bash(diff:*), Bash(mise --version), Bash(mise exec -- task install), Skill
 # Quality floor: the update reconcile is a key-by-key judgment pass (stale default vs deliberate override); the cheap tier batch-accepts.
 model: sonnet
 effort: medium
@@ -24,38 +24,48 @@ package. `init`/`update` run from the target project's cwd, so always read the s
 `${CLAUDE_SKILL_DIR}/references/<template>`, never a bare relative `references/` path. Each maps to
 a fixed destination in the project root:
 
-| Template (in `${CLAUDE_SKILL_DIR}/references/`) | Destination                         |
-| ----------------------------------------------- | ----------------------------------- |
-| `.oxlintrc.json`                                | `.oxlintrc.json`                    |
-| `.oxfmtrc.json`                                 | `.oxfmtrc.json`                     |
-| `.markdownlint-cli2.jsonc`                      | `.markdownlint-cli2.jsonc`          |
-| `cspell.json`                                   | `cspell.json`                       |
-| `fallow.json`                                   | `.fallowrc.json`                    |
-| `tsconfig.json`                                 | `tsconfig.json`                     |
-| `tsconfig.build.json`                           | `tsconfig.build.json`               |
-| `vitest.config.ts`                              | `vitest.config.ts`                  |
-| `check-coverage-fresh.ts`                       | `scripts/check-coverage-fresh.ts`   |
-| `coverage-fresh.test.ts`                        | `tests/coverage-fresh.test.ts`      |
-| `lefthook.yml`                                  | `lefthook.yml`                      |
-| `commitlintrc.json`                             | `.commitlintrc.json`                |
-| `ci.yml`                                        | `.github/workflows/ci.yml`          |
-| `audit.yml`                                     | `.github/workflows/audit.yml`       |
-| `publish.yml`                                   | `.github/workflows/publish.yml`     |
-| `update-deps.yml`                               | `.github/workflows/update-deps.yml` |
-| `dependabot.yml`                                | `.github/dependabot.yml`            |
-| `editorconfig`                                  | `.editorconfig`                     |
-| `gitignore`                                     | `.gitignore`                        |
-| `npmrc`                                         | `.npmrc`                            |
-| `agents-md`                                     | `AGENTS.md`                         |
-| `agents-local-md`                               | `AGENTS.local.md`                   |
-| `mcp.json`                                      | `.mcp.json`                         |
-| `package.json`                                  | `package.json`                      |
+| Template (in `${CLAUDE_SKILL_DIR}/references/`) | Destination                             |
+| ----------------------------------------------- | --------------------------------------- |
+| `.oxlintrc.json`                                | `.oxlintrc.json`                        |
+| `.oxfmtrc.json`                                 | `.oxfmtrc.json`                         |
+| `.markdownlint-cli2.jsonc`                      | `.markdownlint-cli2.jsonc`              |
+| `cspell.json`                                   | `cspell.json`                           |
+| `fallow.json`                                   | `.fallowrc.json`                        |
+| `tsconfig.json`                                 | `tsconfig.json`                         |
+| `tsconfig.build.json`                           | `tsconfig.build.json`                   |
+| `vitest.config.ts`                              | `vitest.config.ts`                      |
+| `check-coverage-fresh.ts`                       | `scripts/check-coverage-fresh.ts`       |
+| `coverage-fresh.test.ts`                        | `tests/coverage-fresh.test.ts`          |
+| `check-mise-lock.ts`                            | `scripts/check-mise-lock.ts`            |
+| `mise-lock.test.ts`                             | `tests/mise-lock.test.ts`               |
+| `import-exports.ts`                             | `scripts/import-exports.ts`             |
+| `import-exports.test.ts`                        | `tests/import-exports.test.ts`          |
+| `mise.toml`                                     | `mise.toml`                             |
+| `Taskfile.yml`                                  | `Taskfile.yml`                          |
+| `lefthook.yml`                                  | `lefthook.yml`                          |
+| `commitlintrc.json`                             | `.commitlintrc.json`                    |
+| `setup-mise-action.yml`                         | `.github/actions/setup-mise/action.yml` |
+| `ci.yml`                                        | `.github/workflows/ci.yml`              |
+| `audit.yml`                                     | `.github/workflows/audit.yml`           |
+| `publish.yml`                                   | `.github/workflows/publish.yml`         |
+| `update-deps.yml`                               | `.github/workflows/update-deps.yml`     |
+| `links.yml`                                     | `.github/workflows/links.yml`           |
+| `dependabot.yml`                                | `.github/dependabot.yml`                |
+| `editorconfig`                                  | `.editorconfig`                         |
+| `gitignore`                                     | `.gitignore`                            |
+| `npmrc`                                         | `.npmrc`                                |
+| `agents-md`                                     | `AGENTS.md`                             |
+| `agents-local-md`                               | `AGENTS.local.md`                       |
+| `mcp.json`                                      | `.mcp.json`                             |
+| `package.json`                                  | `package.json`                          |
 
 Copy to the **Destination** column name, not the template name; create missing destination
-directories (`.github/workflows/`) before copying. `editorconfig`, `gitignore`, and `npmrc` are
-stored dot-less, and `agents-md` and `agents-local-md` under neutralized names, because the real
-names would take effect on this skills repo itself (an `AGENTS.md` in `references/` would be
-auto-loaded as agent instructions when editing templates here).
+directories (`scripts/`, `tests/`, `.github/workflows/`, `.github/actions/setup-mise/`) before
+copying. `mise.lock` has no template: `Skill(upgrade-ts)` generates it, and `update` never
+reconciles it. `editorconfig`, `gitignore`, and `npmrc` are stored dot-less, and `agents-md` and
+`agents-local-md` under neutralized names, because the real names would take effect on this skills
+repo itself (an `AGENTS.md` in `references/` would be auto-loaded as agent instructions when editing
+templates here).
 
 `AGENTS.local.md` and `.mcp.json` are per-developer files (gitignored). `init` seeds them if
 missing; `update` never reconciles them — they are personal overrides.
@@ -75,14 +85,17 @@ them from every reconcile bucket — never surface as drift.
 
 Seed templates into a project that has none (or is missing some).
 
+0. **Require mise.** `mise --version` fails → stop and tell the user to install it:
+   <https://mise.jdx.dev/installing-mise.html>. Every tool outside npm comes from `mise.toml`.
 1. **Bootstrap `package.json` and `LICENSE`** — the tooling installs as devDependencies, so `npm
    install` needs a `package.json` to install into. An empty project has none, and the install fails
    with `ENOENT` before anything happens.
    - `package.json` **missing** → copy `${CLAUDE_SKILL_DIR}/references/package.json` (a `private`
-     ESM stub carrying the house scripts and pinned devDependencies), then set `name` to the target
-     project directory's basename — the stub ships `"project"` only as a placeholder.
-   - `package.json` **exists** → leave it; `init` never reconciles. `update` merges `scripts` and
-     `devDependencies` (see below).
+     ESM stub carrying the pinned devDependencies; `Taskfile.yml` holds the commands), then set
+     `name` to the target project directory's basename — the stub ships `"project"` only as a
+     placeholder.
+   - `package.json` **exists** → leave it; `init` never reconciles. `update` reconciles `scripts`
+     and `devDependencies` (see below).
    - `LICENSE` **missing** → copy `${CLAUDE_SKILL_DIR}/references/LICENSE` (MIT).
    - `LICENSE` **exists** → leave it.
 2. For each tooling template, check if the destination exists.
@@ -92,7 +105,8 @@ Seed templates into a project that has none (or is missing some).
 4. Bump the seeded devDependencies to current and install them by invoking `Skill(upgrade-ts)` — the
    same step `update` ends with. The template's pinned ranges are floors; `upgrade-ts` refreshes
    them and runs the install, so `init` leaves the project on current versions rather than the
-   template's snapshot.
+   template's snapshot. It also generates `mise.lock`.
+5. Run `mise exec -- task install` to install the locked tools and the git hooks.
 
 ## update
 
@@ -103,6 +117,9 @@ Bring an existing project's config in line with the current templates, then bump
 across batched tool output misses single-line differences. For every file pair, run `diff
 "${CLAUDE_SKILL_DIR}/references/<template>" "<project>/<destination>"` first. Only then inspect the
 reported differences key-by-key.
+
+Require mise as in `init` step 0. A template whose destination is missing (e.g. `Taskfile.yml` in a
+project from before it existed) is staged as an _add_ of the whole file.
 
 For each config file, recurse to **leaf paths** — a container present in both (e.g. oxlint's
 `rules`) with a child missing on one side is a difference at that child, not a match at the
@@ -134,9 +151,11 @@ comparison detail — how each config file is compared and merged — lives in
 `${CLAUDE_SKILL_DIR}/references/reconcile-rules.md`; consult it during the per-file pass.
 
 After configs are reconciled, bump the dependencies by invoking `Skill(upgrade-ts)` — do not
-reimplement its pinning strategy here.
+reimplement its pinning strategy here. Then run `mise exec -- task install`, so the git hooks call
+the current `lefthook.yml` through mise.
 
-Finish by reporting: files changed, keys added/updated/removed, and that `Skill(upgrade-ts)` ran.
+Finish by reporting: files changed, keys added/updated/removed, and that `Skill(upgrade-ts)` and
+`task install` ran.
 
 ## Common mistakes
 
