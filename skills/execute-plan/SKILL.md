@@ -50,9 +50,12 @@ branch is **the run's branch**: task commits, finding fixes, and CI fixes all la
 
 The ship phase runs `ils push`, which pushes the run's branch, opens its pull request against the
 trunk, and waits for checks; the user merges the pull request with `ils merge`, run by them or by
-you when they ask for it. This skill never commits on the trunk and never merges the run's branch
-unasked — no `ils merge` the user did not ask for, no `gh pr merge`, no `--auto`. Every task and
-every findings-fix cycle commits with a composed message. Mechanics: `references/branch-flow.md`.
+you when they ask for it. On a private repository the guard asks the user before each of the ship
+phase's `ils push` and `ils push --wait` runs, so an unattended run waits there for the user; a
+denied push ends the run with the branch reported and the push left to the user. This skill never
+commits on the trunk and never merges the run's branch unasked — no `ils merge` the user did not ask
+for, no `gh pr merge`, no `--auto`. Every task and every findings-fix cycle commits with a composed
+message. Mechanics: `references/branch-flow.md`.
 
 ## The Loop
 
@@ -222,8 +225,9 @@ the findings or the cycle, never about whether to continue.
 1. A gap at `refuted: 2`, or a `halted` gap refuted again (step 2), or a task's mechanical checks
    red — a `tdd-cycle` `STUCK` or `TEST_FLAWED` status is this condition, and so is a `fix-ci`
    handback in the ship phase, the ship phase's `ils push` refused, broke, or did not run (exit 1
-   other than the one rerun the ship table allows, 2, 127, or any code but 0, 4, 5), or a trunk
-   merge whose conflict does not resolve with the suite green (the merge is left in progress).
+   other than the one rerun the ship table allows, 2, 127, or any code but 0, 4, 5) — a push the
+   user denied at the guard's ask is not this condition: it ends the run as `push denied` — or a
+   trunk merge whose conflict does not resolve with the suite green (the merge is left in progress).
 2. A task needs a behavior change something depends on that the plan did not state
    (`rules/decision-policy.md` exception 1). A finding whose fix would be one is not a halt — it is
    marked `needs decision` (see Findings).

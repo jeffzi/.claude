@@ -7,8 +7,6 @@ allowed-tools:
   - Bash(gh run *)
   - Bash(git *)
   - Bash(~/.claude/scripts/fix-ci-push.sh *)
-  - Bash(ils push)
-  - Bash(ils push --wait)
   - Bash(tee *)
   - Bash(tail *)
   - Bash(grep *)
@@ -64,7 +62,7 @@ never block on AskUserQuestion. The only stops are the Stop conditions below.
 
 ## Marker protocol — sanctioned pushes
 
-The git-guard hook blocks all pushes; this loop's sanctioned path:
+The `ils` guard refuses every raw `git push`; this loop's sanctioned path:
 
 ```bash
 touch "$(git rev-parse --git-dir)/fix-ci-active"    # after triage, once a fix request is confirmed — never for read-only asks
@@ -83,6 +81,12 @@ rm -f "$(git rev-parse --git-dir)/fix-ci-active"    # at loop end — ALWAYS
 wrapper contract (the push path, with `ils push` for a squash-back onto a target with an open PR
 against the trunk), the marker TTL, the signing warm-up (the FIRST action of any fix request), and
 the squash-back procedure.
+
+**The fix request covers its pushes.** Asking for the fix is asking for every push the loop makes:
+the wrapper's pushes of `fix-ci/*` and the squash-back's `ils push` need no further word. On a
+private repository the guard still asks before each `ils push` and `ils push --wait`, so each one
+waits for the user's approval. A denied ask means "not yet": remove the marker and hand back with
+the target's tip and the push left to the user; never run the push again or reword it.
 
 ## The fix branch
 
