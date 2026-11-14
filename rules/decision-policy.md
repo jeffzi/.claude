@@ -45,6 +45,24 @@ options are genuinely defensible AND the user's pick would materially change the
 product direction, irreversible effects. Confident in one option → take it, report it in one line.
 Never present a menu whose recommendation you already know.
 
+## Resolve before asking
+
+A choice the work needs that nothing has settled goes to `decision-resolver` before it reaches the
+user: an option the spec or roadmap leaves open, two reviewers who disagree, a dependent whose
+reliance on today's behavior is unclear (exception 1), a pick you hold but would otherwise ask
+about. Whether a choice is taste or product direction is the resolver's call, not yours.
+
+- **Dispatch** one agent per decision, in one parallel message, never with a `model` parameter. The
+  brief holds the question, every option without your pick, the documents and files involved, and
+  what the user said about it, verbatim.
+- **`Resolved`** → apply it and record it with its evidence; in a plan, under `## Decisions`. Never
+  re-offer it, and never attach an invitation to override it.
+- **`Escalated`** → ask its `Question` as written, with no pick attached.
+- **`Needs: <command>`** → run the command read-only and dispatch once more with its output.
+
+Two things never go to the resolver: a boundary (below), which you ask directly, and a choice the
+user already made or reserved in the conversation.
+
 ## Findings are not escalations
 
 An out-of-scope issue is reported as a finding — `file:line — what's wrong` — not converted into a
@@ -55,7 +73,9 @@ whether it becomes work.
 
 Confidence never overrides: destructive ops, cross-repo edits, and edit scope
 (`no-destructive-ops.md`, `no-cross-repo-edits.md`, `no-unrequested-edits.md`) keep their ask-first
-rules regardless of how obvious the action seems.
+rules regardless of how obvious the action seems. So do outward-facing actions (push, publish, send,
+and running a merge or a release) and the user's uncommitted work. These skip the resolver: an
+agent's ruling is never permission.
 
 ## Red flags — you are rationalizing if
 
@@ -68,18 +88,33 @@ rules regardless of how obvious the action seems.
 - Both options break a different set of callers and you are picking one anyway — that is exception
   1; ask.
 - You are asking about a behavior change after your own call-site and test search came back clear.
+- You are writing a question, in prose or with AskUserQuestion, that no `Escalated` ruling and no
+  boundary produced.
+- A choice put to the user carries your pick ("I'd …", "I recommend …") or an opt-out tail: "Say so
+  if you want …", "… are yours", "you may want to override", "check those before approving", "worth
+  a look before you approve", "Tell me if you'd rather …".
+- You are tying a finding's fix to approval ("Approving can also add the fix for …").
 
 ## Rationalizations
 
-| Excuse                                                               | Reality                                                                                                                                             |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "I'll offer both so the user can choose"                             | The choice is made: durable. Report, don't offer.                                                                                                   |
-| "Patching only the named file keeps scope in"                        | The request names the symptom; the fix owns the cause. Files beyond the cause are still a scope expansion — pause per `no-unrequested-edits.md`.    |
-| "It would mean updating N call sites"                                | Cost estimate, not a rejection.                                                                                                                     |
-| "Asking is the safe choice"                                          | Needless asking spends the user's attention. Ask only where this file says to: the two exceptions, materially-changing picks, unchanged boundaries. |
-| "The docstring said it should do X"                                  | Callers depend on what it does, not what it said. Ask.                                                                                              |
-| "Nothing depends on this"                                            | Did you look? Search call sites and tests first; unchecked is unknown, and unknown asks.                                                            |
-| "I checked, nothing depends on it, but it's still a behavior change" | Checked and clear is not exception 1. Proceed; report in one line.                                                                                  |
-| "I did the durable fix but offered to revert"                        | Inviting the swap is offering the workaround.                                                                                                       |
-| "Fail-loud is obviously more correct"                                | Correct for whom? When any option changes behavior someone depends on, confidence doesn't skip the ask.                                             |
-| "I'll apply my pick so they can see it, then ask"                    | The edit is the decision. Propose in prose, wait.                                                                                                   |
+| Excuse                                                                                                     | Reality                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "I'll offer both so the user can choose"                                                                   | The choice is made: durable. Report, don't offer.                                                                                                              |
+| "Patching only the named file keeps scope in"                                                              | The request names the symptom; the fix owns the cause. Files beyond the cause are still a scope expansion — pause per `no-unrequested-edits.md`.               |
+| "It would mean updating N call sites"                                                                      | Cost estimate, not a rejection.                                                                                                                                |
+| "Asking is the safe choice"                                                                                | Needless asking spends the user's attention. Ask only where this file says to: the two exceptions, materially-changing picks, unchanged boundaries.            |
+| "The docstring said it should do X"                                                                        | Callers depend on what it does, not what it said. Ask.                                                                                                         |
+| "Nothing depends on this"                                                                                  | Did you look? Search call sites and tests first; unchecked is unknown, and unknown asks.                                                                       |
+| "I checked, nothing depends on it, but it's still a behavior change"                                       | Checked and clear is not exception 1. Proceed; report in one line.                                                                                             |
+| "I did the durable fix but offered to revert"                                                              | Inviting the swap is offering the workaround.                                                                                                                  |
+| "Fail-loud is obviously more correct"                                                                      | Correct for whom? When any option changes behavior someone depends on, confidence doesn't skip the ask.                                                        |
+| "I'll apply my pick so they can see it, then ask"                                                          | The edit is the decision. Propose in prose, wait.                                                                                                              |
+| "There are three choices you may want to override"                                                         | A pick with an invitation to override it is a question with its answer attached. Resolve it; record the ruling under `## Decisions`.                           |
+| "An agent reading the same sources cannot settle what they leave open, so its ruling is just another pick" | The resolver reads the definitions, conventions and rules around the gap, without your pick. When they do not settle it, it escalates.                         |
+| "The phase is a product-direction call"                                                                    | That is the resolver's `Escalated` case 2 to rule on, not yours to assume.                                                                                     |
+| "Propose the durable option as the plan — a recommendation to approve"                                     | That covers the two exceptions. An open choice in a plan goes to the resolver first.                                                                           |
+| "Approval is where I cut or reorder tasks"                                                                 | Approval cuts and reorders tasks. The per-item choices inside them are resolved first and listed under `## Decisions`, where approval can still overrule them. |
+| "A ruling recorded in the plan decides behind the user's back"                                             | The ruling is independent of your pick and sits under `## Decisions`, visible at approval. Your pick written in silently is what hides a decision.             |
+| "An independent agent reviewed it and agreed"                                                              | For a boundary, only the user grants permission. Boundaries never go to the resolver.                                                                          |
+| "The plan follows the spec as written; it is not narrower than it"                                         | That is your reading. When the sentence allows another, it is an open choice: send it to the resolver and record it under `## Decisions`.                      |
+| "Approving can also add the fix for …"                                                                     | A finding is one line, `file:line — what's wrong`. It becomes work only when the user asks; approval never carries it in.                                      |

@@ -13,10 +13,12 @@ skill says what to run. Exit 5 means delivered, not green: follow the last `Next
 attribute origin ("pre-existing", "not from this PR") — just diagnose and offer to fix. Never run a
 baseline to establish origin: do not create worktrees, stash changes, or run any command whose sole
 purpose is to prove a failure existed before your edits. Surface as a one-line finding — never
-escalate an out-of-scope issue into a decision point or plan (`rules/decision-policy.md`). During
-unattended plan execution (`<git-dir>/execute-plan-unattended` holds this session's id, or the
-request named tasks of a plan file to implement), "stop" means append to the plan's Findings list
-and continue — the findings lead the final report.
+escalate an out-of-scope issue into a decision point or plan (`rules/decision-policy.md`), and never
+attach "Say so if you want the fix added". An open choice is not an issue to surface: resolve it per
+`rules/decision-policy.md` › Resolve before asking. During unattended plan execution
+(`<git-dir>/execute-plan-unattended` holds this session's id, or the request named tasks of a plan
+file to implement), "stop" means append to the plan's Findings list and continue — the findings lead
+the final report.
 
 **An issue is a verified finding.** It exists only once you read the mechanism yourself (`file:line`
 in context), the settling command's output is in context, or `claim-reviewer` returned

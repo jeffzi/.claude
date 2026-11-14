@@ -73,6 +73,10 @@ type: plan
 Tasks routed through `/tdd` need none; the agents resolve language skills themselves.]
 
 ---
+
+## Decisions
+
+- [A choice the spec, roadmap or user left open] — Resolved: [option] — [evidence, `file:line`]
 ```
 
 ## Task Structure
@@ -149,55 +153,72 @@ optional — plan execution defers the deep review lenses to it.
 
 ## Test-Only Plans
 
-When every task's deliverable is test code with **no production-code changes**, `/tdd` is the
-**only** step the plan may omit — replace **Implementation** with the concrete change. **Verify**
-(same before-Final-Task exception as Task Structure) and the Final Task `claim-reviewer` **still run
-— no plan ever skips them**; claims cover what each test now exercises and asserts.
-
-| Excuse                                                      | Reality                                                                                                                                                                                                                            |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "A green suite proves the tests assert the right thing"     | Running the suite proves the tests _pass_, never that they assert the _correct_ behavior — a test can pass while checking the wrong thing. That gap is a behavioral claim, never mechanical; it is exactly `claim-reviewer`'s job. |
-| "Convention here is to skip review on test-only fixes"      | Any plan that skipped it was non-compliant. Precedent is not permission.                                                                                                                                                           |
-| "I already read every cited line, so the pass is redundant" | You verified your own work; independent review catches what your reading missed. Confidence is not evidence.                                                                                                                       |
-| "Low-risk cleanup — the reviewer's time is expensive"       | Risk and cost do not change the rule. `claim-reviewer` runs on every plan.                                                                                                                                                         |
+Every task's deliverable is test code with no production-code change → read
+`references/test-only-plans.md`: `/tdd` is the only step the plan may omit.
 
 ## Plan Contents
 
-| In the plan                                     | NOT in the plan              |
-| ----------------------------------------------- | ---------------------------- |
-| Behaviors to implement                          | Test assertions or test code |
-| Files to create/modify                          | Implementation code          |
-| Dependencies between tasks                      | RED/GREEN/REFACTOR steps     |
-| Non-obvious constraints                         | Commit messages              |
-| Architecture decisions                          | TDD mechanics                |
-| Execution directives (`/tdd`, `claim-reviewer`) |                              |
+| In the plan                                     | NOT in the plan                                                      |
+| ----------------------------------------------- | -------------------------------------------------------------------- |
+| Behaviors to implement                          | Test assertions or test code                                         |
+| Files to create/modify                          | Implementation code                                                  |
+| Dependencies between tasks                      | RED/GREEN/REFACTOR steps                                             |
+| Non-obvious constraints                         | Commit messages                                                      |
+| Architecture decisions                          | TDD mechanics                                                        |
+| `## Decisions`, each with its ruling            | A choice left for approval (an `Escalated` entry is asked, not left) |
+| Execution directives (`/tdd`, `claim-reviewer`) |                                                                      |
+
+## Open Decisions
+
+While drafting, list under `## Decisions` in the plan file every choice the plan makes that the
+spec, roadmap or user did not settle. Before the review passes, resolve each per
+`rules/decision-policy.md` › Resolve before asking: one `decision-resolver` per entry, in one
+parallel message (do NOT set model). Apply each `Resolved` ruling to the tasks. Each entry ends as
+one line in the template's form: `<choice> — <Resolved: option | Escalated> — <deciding evidence>`.
+Done when no entry is without a ruling. An `Escalated` entry's tasks name the open point in their
+Notes; once the user answers, apply the answer and rewrite the entry as `<choice> — User: <option> —
+"<their words>"`.
+
+Your reading of a spec sentence is a choice when the sentence allows another one, and so is a scope
+you derive ("X waits for step N"). Both go under `## Decisions` and to the resolver. A Notes
+paragraph or a behavior line never settles them. Before the review passes, check each behavior that
+allows, blocks, includes or defers a case ("a retry after the timeout is allowed", "the cached path
+skips validation"): when a general rule and its exception, two sections, or the spec's silence would
+let a reader write it the other way, it is a choice, and it goes under `## Decisions`.
 
 ## Review Before Presenting
 
 Run both passes per `references/plan-review.md` in one parallel message: the advisory plan review
-(2+ tasks) and **Verify Plan Claims — mandatory on every plan, including test-only ones** — dispatch
-`claim-reviewer` (no model set), one claim per checkable assertion about existing code;
-`Refuted`/`Unsubstantiated` → re-check once, correct or cite evidence.
+(2+ tasks) and **Verify Plan Claims, mandatory on every plan**.
 
 ## Checkpoint
 
 Create the plan at `.planning/plan-<slug>.md` **as the working file from the first draft**; draft,
-review, and revise there (`<slug>` kebab-cased from the feature). When ready, present it in
-conversation and wait for explicit approval before implementation. Approval happens in conversation,
-not via `ExitPlanMode`: ask explicitly ("Approve this plan?") and wait — silence, a tangent, or a
-question is not approval. Approval covers every task: execute them to the Final Task without further
-check-ins. `/execute-plan` is user-invoked only — never load it or ask the user to run it.
+review, and revise there (`<slug>` kebab-cased from the feature). A request to plan ("plan", "ok
+plan") is the request for this whole skill: never ask whether to write the plan.
+
+When ready, present it in conversation: `Approve this plan?`, the path and the tasks. `Escalated`
+rulings lead it as plain questions with no pick. `Resolved` rulings are one line: "N decisions
+resolved, listed under Decisions." Nothing in it invites the user to override, check or rethink a
+resolved choice. Approval happens in conversation, never via `ExitPlanMode`; wait for it. Silence, a
+tangent, a question, or a yes that leaves an `Escalated` question unanswered is not approval.
+Approval covers every task: execute them to the Final Task without further check-ins.
+`/execute-plan` is user-invoked only — never load it or ask the user to run it.
 
 ## Red Flags
 
-| Red flag — you are rationalizing if                                            |
-| ------------------------------------------------------------------------------ |
-| Drafting a sentence explaining why this plan doesn't need `claim-reviewer`     |
-| About to call `EnterPlanMode` or suggest the user toggle plan mode             |
-| Drafting plan content in conversation instead of in `.planning/plan-<slug>.md` |
-| Removing a **Verify** block to shorten the plan                                |
-| Treating a question, tangent, or silence as approval                           |
-| Putting test assertions, implementation code, or RED/GREEN steps into a task   |
+| Red flag — you are rationalizing if                                                                     |
+| ------------------------------------------------------------------------------------------------------- |
+| Drafting a sentence explaining why this plan doesn't need `claim-reviewer`                              |
+| About to call `EnterPlanMode` or suggest the user toggle plan mode                                      |
+| Drafting plan content in conversation instead of in `.planning/plan-<slug>.md`                          |
+| Removing a **Verify** block to shorten the plan                                                         |
+| Treating a question, tangent, or silence as approval                                                    |
+| Presenting a choice with your pick, or "you may want to override" / "check those before approving"      |
+| Writing "Reading of …" or "the plan follows the spec as written" outside `## Decisions`                 |
+| A behavior line saying a case "is allowed" or "does not block" where a general spec rule says otherwise |
+| Asking "Should I plan that?" after the user asked for a plan                                            |
+| Putting test assertions, implementation code, or RED/GREEN steps into a task                            |
 
 ## Common Mistakes
 

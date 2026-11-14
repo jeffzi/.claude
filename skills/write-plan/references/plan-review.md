@@ -8,10 +8,14 @@ Send the two agents below in a single message so they run in parallel.
 For plans with 2+ tasks, dispatch one **Agent** call with `subagent_type: general-purpose` and
 `model: sonnet`, passing the spec and the draft plan, to check completeness, spec alignment, and
 task decomposition. The model is pinned because this agent checks a written plan against a supplied
-spec rather than diagnosing anything. Max 3 review iterations, then surface to user. Reviewers are
-advisory.
+spec rather than diagnosing anything. Max 3 review iterations; a point still contested after them is
+an open decision, resolved per the paragraph below. Reviewers are advisory.
 
 For smaller plans, review inline before presenting to the user.
+
+A review that contradicts a ruling under `## Decisions`, or two reviewers who disagree on a choice,
+is a new open decision: resolve it per `rules/decision-policy.md` › Resolve before asking and record
+the ruling. Never present both positions to the user.
 
 ## Verify Plan Claims (mandatory)
 
