@@ -172,12 +172,12 @@ Every task's deliverable is test code with no production-code change → read
 
 While drafting, list under `## Decisions` in the plan file every choice the plan makes that the
 spec, roadmap or user did not settle. Before the review passes, resolve each per
-`rules/decision-policy.md` › Resolve before asking: one `decision-resolver` per entry, in one
-parallel message (do NOT set model). Apply each `Resolved` ruling to the tasks. Each entry ends as
-one line in the template's form: `<choice> — <Resolved: option | Escalated> — <deciding evidence>`.
-Done when no entry is without a ruling. An `Escalated` entry's tasks name the open point in their
-Notes; once the user answers, apply the answer and rewrite the entry as `<choice> — User: <option> —
-"<their words>"`.
+`rules/decision-policy.md` › Resolve before asking: one `decision-resolver` per group of entries
+that share their evidence, all in one parallel message (do NOT set model). Apply each `Resolved`
+ruling to the tasks. Each entry ends as one line in the template's form: `<choice> — <Resolved:
+option | Escalated> — <deciding evidence>`. Done when no entry is without a ruling. An `Escalated`
+entry's tasks name the open point in their Notes; once the user answers, apply the answer and
+rewrite the entry as `<choice> — User: <option> — "<their words>"`.
 
 Your reading of a spec sentence is a choice when the sentence allows another one, and so is a scope
 you derive ("X waits for step N"). Both go under `## Decisions` and to the resolver. A Notes

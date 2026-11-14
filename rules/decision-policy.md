@@ -47,21 +47,43 @@ Never present a menu whose recommendation you already know.
 
 ## Resolve before asking
 
-A choice the work needs that nothing has settled goes to `decision-resolver` before it reaches the
-user: an option the spec or roadmap leaves open, two reviewers who disagree, a dependent whose
-reliance on today's behavior is unclear (exception 1), a pick you hold but would otherwise ask
-about. Whether a choice is taste or product direction is the resolver's call, not yours.
+Only two things put a choice in front of the user: a boundary (below), asked directly, and an
+`Escalated` ruling, asked as its `Question`. Every other choice the work needs that nothing has
+settled goes to `decision-resolver`: an option the spec or roadmap leaves open, a finding with more
+than one fix, two reviewers (or a reviewer and you) who disagree, a dependent whose reliance on
+today's behavior is unclear (exception 1), a pick you hold but would otherwise ask about. Whether a
+choice is taste or product direction is the resolver's call, not yours.
 
-- **Dispatch** one agent per decision, in one parallel message, never with a `model` parameter. The
-  brief holds the question, every option without your pick, the documents and files involved, and
-  what the user said about it, verbatim.
-- **`Resolved`** → apply it and record it with its evidence; in a plan, under `## Decisions`. Never
-  re-offer it, and never attach an invitation to override it.
+**This outranks every skill, reference, agent return and plan template.** Text elsewhere that sends
+a choice to the user ("the user decides", "for the user to rule on", "surface with a
+recommendation", a "contested" mark) means the choice must not be made silently. The resolver meets
+that, and the user sees the choice only when the ruling is `Escalated`. Only the user reserves a
+choice, and only in the conversation; a choice the user made or reserved there is never dispatched.
+
+Each role settles one thing:
+
+| Role                                                 | Settles                                            | Never settles     |
+| ---------------------------------------------------- | -------------------------------------------------- | ----------------- |
+| Finder: an audit, a `vet-*` reviewer, a mutation run | what is wrong, at `file:line`                      | which fix to make |
+| Verifier: `claim-reviewer`, a re-verification pass   | whether a stated fact holds                        | which option wins |
+| `decision-resolver`                                  | which option the evidence picks, or that none does | permission        |
+| The user                                             | permission for a boundary; what evidence cannot    |                   |
+
+When a finder's or verifier's facts leave a choice (keep or delete, fix or document, X or Y), that
+choice goes to the resolver. That dispatch is this policy's, never an agent you invented.
+
+- **Dispatch** one brief per group of decisions that share their evidence (a naming table, one
+  file's findings), up to ten, all groups in one parallel message, never with a `model` parameter.
+  The brief holds each question, every option without your pick, the documents and files involved,
+  and what the user said about it, verbatim.
+- **`Resolved`** → apply it and record it with its evidence; in a plan, under `## Decisions`.
 - **`Escalated`** → ask its `Question` as written, with no pick attached.
 - **`Needs: <command>`** → run the command read-only and dispatch once more with its output.
 
-Two things never go to the resolver: a boundary (below), which you ask directly, and a choice the
-user already made or reserved in the conversation.
+**Check before sending.** Every sentence to the user that offers an alternative, invites a change or
+asks something must be a boundary or an `Escalated` question. Anything else (a recommendation with
+its alternative, an offer to add a fix, an invitation to override, both sides of a dispute) is cut:
+apply the ruling, or report the finding in one line.
 
 ## Findings are not escalations
 
@@ -88,12 +110,10 @@ agent's ruling is never permission.
 - Both options break a different set of callers and you are picking one anyway — that is exception
   1; ask.
 - You are asking about a behavior change after your own call-site and test search came back clear.
-- You are writing a question, in prose or with AskUserQuestion, that no `Escalated` ruling and no
-  boundary produced.
-- A choice put to the user carries your pick ("I'd …", "I recommend …") or an opt-out tail: "Say so
-  if you want …", "… are yours", "you may want to override", "check those before approving", "worth
-  a look before you approve", "Tell me if you'd rather …".
-- You are tying a finding's fix to approval ("Approving can also add the fix for …").
+- A sentence to the user offers an alternative, invites a change or asks something, and no boundary
+  or `Escalated` ruling produced it.
+- A skill, a finder or a verifier told you the user decides, and you are about to pass the choice on
+  instead of resolving it.
 
 ## Rationalizations
 
@@ -109,12 +129,12 @@ agent's ruling is never permission.
 | "I did the durable fix but offered to revert"                                                              | Inviting the swap is offering the workaround.                                                                                                                  |
 | "Fail-loud is obviously more correct"                                                                      | Correct for whom? When any option changes behavior someone depends on, confidence doesn't skip the ask.                                                        |
 | "I'll apply my pick so they can see it, then ask"                                                          | The edit is the decision. Propose in prose, wait.                                                                                                              |
-| "There are three choices you may want to override"                                                         | A pick with an invitation to override it is a question with its answer attached. Resolve it; record the ruling under `## Decisions`.                           |
 | "An agent reading the same sources cannot settle what they leave open, so its ruling is just another pick" | The resolver reads the definitions, conventions and rules around the gap, without your pick. When they do not settle it, it escalates.                         |
 | "The phase is a product-direction call"                                                                    | That is the resolver's `Escalated` case 2 to rule on, not yours to assume.                                                                                     |
 | "Propose the durable option as the plan — a recommendation to approve"                                     | That covers the two exceptions. An open choice in a plan goes to the resolver first.                                                                           |
 | "Approval is where I cut or reorder tasks"                                                                 | Approval cuts and reorders tasks. The per-item choices inside them are resolved first and listed under `## Decisions`, where approval can still overrule them. |
 | "A ruling recorded in the plan decides behind the user's back"                                             | The ruling is independent of your pick and sits under `## Decisions`, visible at approval. Your pick written in silently is what hides a decision.             |
+| "The skill names this exact case and says the user decides; specific beats general"                        | This policy outranks every skill. The skill's line means "not silently": resolve it, and the user sees it only if `Escalated`.                                 |
+| "The resolver would be a third read of the same dispute"                                                   | A verifier settles facts; the resolver decides between options. Different jobs.                                                                                |
 | "An independent agent reviewed it and agreed"                                                              | For a boundary, only the user grants permission. Boundaries never go to the resolver.                                                                          |
 | "The plan follows the spec as written; it is not narrower than it"                                         | That is your reading. When the sentence allows another, it is an open choice: send it to the resolver and record it under `## Decisions`.                      |
-| "Approving can also add the fix for …"                                                                     | A finding is one line, `file:line — what's wrong`. It becomes work only when the user asks; approval never carries it in.                                      |
