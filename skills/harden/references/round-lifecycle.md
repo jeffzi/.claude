@@ -63,12 +63,11 @@ verification of a multi-group claim set is the bottleneck this step exists to av
 ## 3. Write plan
 
 Load `Skill(write-plan)`; author the plan **once**, writing it **directly to
-`<repo-root>/.planning/hardening-wip.md`** — a normal write, done **before entering plan mode**, so
-plan mode never has to permit it and the fixed path is resumable from a later session the moment it
-lands. The Context section carries the classified findings (refuted ones go to the ledger instead).
-If the harness defines a **Diff Harness**, Task 0 is its baseline-snapshot step; projects whose
-per-task gate is self-contained (just run the test suite) have no Task 0. Each task states its own
-gate; behavior tasks say "Implementation: Use `/tdd`."
+`<repo-root>/.planning/hardening-wip.md`** — the fixed path is resumable from a later session the
+moment it lands. The Context section carries the classified findings (refuted ones go to the ledger
+instead). If the harness defines a **Diff Harness**, Task 0 is its baseline-snapshot step; projects
+whose per-task gate is self-contained (just run the test suite) have no Task 0. Each task states its
+own gate; behavior tasks say "Implementation: Use `/tdd`."
 
 Then **verify the plan**: dispatch `claim-reviewer` (`subagent_type: claim-reviewer`, do NOT set
 model — the agent defines its own) over its classified findings — each Bug / Landmine / DRY /
@@ -82,13 +81,14 @@ The plan now lives on disk at its resume path; there is no separate copy step.
 
 ## 4. Approval gate
 
-Enter plan mode, write the plan from `<repo-root>/.planning/hardening-wip.md` into the designated
-plan-mode file, and use `ExitPlanMode` to present it. The user decides which tasks execute, in what
-order, and which are cut. (The canonical no-execution-before-approval rule is the first Bright Line
-— plan mode enforces it as a hard block: no edit, baseline, or commit runs until approval.) On
-approval you leave plan mode, so updating `<repo-root>/.planning/hardening-wip.md` to reflect any
-cuts or reordering is a normal write again — do it so the executed plan matches the approved one
-byte-for-byte.
+Present the plan in conversation per write-plan's Checkpoint: `Approve this plan?`, the path
+`<repo-root>/.planning/hardening-wip.md`, and its tasks. Never call `EnterPlanMode` or
+`ExitPlanMode` — write-plan bans plan mode for the whole session. The user decides which tasks
+execute, in what order, and which are cut; wait for an explicit go-ahead. (The canonical
+no-execution-before-approval rule is the first Bright Line — nothing blocks an edit mechanically, so
+no edit, baseline, or commit runs until that go-ahead lands.) On approval, update
+`<repo-root>/.planning/hardening-wip.md` to reflect any cuts or reordering so the executed plan
+matches the approved one byte-for-byte.
 
 ## 5. Execute
 

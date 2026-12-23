@@ -10,7 +10,8 @@
 
   Required sections: Scan Areas, Skill Dispatch, Domain Doctrines.
   Optional: Diff Harness (only for projects with compiled or generated output), Round-Completion
-  Gate, Common Mistakes, Rationalizations (the last two optional but recommended).
+  Gate, Gate Access, Coverage, Common Mistakes, Rationalizations (the last two optional but
+  recommended).
 -->
 
 # Hardening Harness — {Project}
@@ -94,6 +95,16 @@
 ```bash
 # full suite + linters
 ```
+
+## Gate Access
+
+<!--
+  OPTIONAL — the network and credential access the command blocks above need, one line per block
+  that needs any. The harden skill stops before the first gate run on any such access this section
+  does not declare. A write outside the repo can never be declared.
+-->
+
+- **{block}** — {network or credentials it uses, and for what}
 
 ## Coverage
 

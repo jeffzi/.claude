@@ -48,16 +48,19 @@ Before anything else:
    harness-supplied input from the **Standalone Mode** table below. If it exists, read its command
    blocks once now: "opaque" below means this skill does not interpret a block's semantics — not
    that it runs unread. If any block does more than build, diff, or test (network fetches,
-   credential reads, writes outside the repo), STOP and surface it before the first gate run.
+   credential reads, writes outside the repo), STOP and surface it before the first gate run —
+   unless the harness's **Gate Access** section declares that network or credential access for that
+   block. Declared access runs without a stop; a write outside the repo always stops.
 3. Confirm both finder skills are invocable: `scan-bug` and `scan-simplification`. If either is
    unavailable, STOP and name the missing one — a round without its correctness rubric or
    simplification lens is incomplete, not lean.
 
 The harness defines this project's **Scan Areas**, **Skill Dispatch**, **Domain Doctrines**, and
 optionally a **Diff Harness** (baseline snapshot + per-task gate, for projects with compiled or
-generated output) and a **Round-Completion Gate**. This lookup is the only coupling point between
-the general methodology and project configuration: everything project-specific is read from the
-harness at runtime; nothing project-specific belongs in this skill.
+generated output), a **Round-Completion Gate** and a **Gate Access** section. This lookup is the
+only coupling point between the general methodology and project configuration: everything
+project-specific is read from the harness at runtime; nothing project-specific belongs in this
+skill.
 
 ## Standalone Mode
 
@@ -75,12 +78,12 @@ default, and a small project is never a reason to trim the round further:
 | Diff Harness          | None — the per-task gate is the test suite                                                                                                                                                                                               |
 | Round-Completion Gate | The full test suite                                                                                                                                                                                                                      |
 | Ledger                | Not kept — refuted claims are recorded in the plan's Context; there is no cross-round memory                                                                                                                                             |
-| `hardening-wip.md`    | The plan is still written and still gated — only the persistent wip file is dropped (plan-mode file only; no cross-session resume)                                                                                                       |
+| `hardening-wip.md`    | The plan is still written and still gated — it goes to write-plan's default `.planning/plan-<slug>.md` instead of the fixed wip path                                                                                                     |
 | `claim-reviewer` pass | Skipped — step 2's per-claim repro verification stands alone                                                                                                                                                                             |
 
 Everything else is unchanged: both finder agents must be dispatched — a lens is satisfied only by
 its own agent's run, never inline — every claim is verified before it enters the plan, the Finding
-Classification table applies, and the plan passes through `ExitPlanMode` for explicit approval
+Classification table applies, and the plan is presented in conversation and explicitly approved
 before any edit. Standalone relaxes the harness, never the gates.
 
 ## When NOT to Use
@@ -112,11 +115,11 @@ per-step mechanics before running a round.
    more than one group exists. False claims are appended to the ledger.
 
 3. **Write plan.** Load `Skill(write-plan)`; author the plan **once**, directly to
-   `<repo-root>/.planning/hardening-wip.md`, **before entering plan mode**; verify it with
-   `claim-reviewer`.
+   `<repo-root>/.planning/hardening-wip.md`; verify it with `claim-reviewer`.
 
-4. **Approval gate.** Enter plan mode, present via `ExitPlanMode`, wait for the go-ahead; on
-   approval, sync the wip file to the approved plan.
+4. **Approval gate.** Present the plan in conversation per write-plan's Checkpoint — never via plan
+   mode — and wait for an explicit go-ahead; on approval, sync the wip file to any cuts or
+   reordering.
 
 5. **Execute.** Tasks run lowest → highest risk. Load skills per the harness's **Skill Dispatch**
    table; run the per-task gate before each task's closing commit, the **Round-Completion Gate** at
@@ -124,17 +127,17 @@ per-step mechanics before running a round.
 
 ## Finding Classification
 
-| Class             | Definition                                                                                                               | Plan disposition                                                                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bug**           | Wrong output or crash; mechanism verified at line level, repro shape known                                               | Own task, `/tdd`                                                                                                                                            |
-| **Landmine**      | Two sources that must agree disagree; unreachable today by convention only                                               | Own task; derive one source from the other — no comparator test (see below). Sources that must stay separate: comparator test first, failing before the fix |
-| **Overtest**      | A test or case that `test-core` › Test What the Project Computes or › One Test per Distinct Branch says should not exist | Deletion task, no new tests, gated by unchanged production coverage (see below)                                                                             |
-| **Smell**         | Same class as a past bug, harmless today                                                                                 | Surface with a fix-vs-document recommendation — the user decides; silent status quo is not an option                                                        |
-| **DRY**           | Verified duplication across files                                                                                        | No-new-tests task, verified by the per-task gate                                                                                                            |
-| **Docs drift**    | Docs disagree with source                                                                                                | `docs:` task; verify signatures against source, never from memory                                                                                           |
-| **Audited clean** | Checked and sound                                                                                                        | Record in the round's Context ("record only") — within-round coverage tracking, **not** cross-round memory; never read it in a later round                  |
-| **Refuted**       | Claim is false                                                                                                           | Append to the ledger — this stops round N+1 re-chasing it while the disproof holds                                                                          |
-| **Declined**      | Change is _possible_ but unwise (order-sensitive, intentionally divergent, theoretical-only risk vs. real churn)         | Record in Context as "reviewed, declined" with the reason — do not implement                                                                                |
+| Class             | Definition                                                                                                               | Plan disposition                                                                                                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bug**           | Wrong output or crash; mechanism verified at line level, repro shape known                                               | Own task, `/tdd`                                                                                                                                                                                                                               |
+| **Landmine**      | Two sources that must agree disagree; unreachable today by convention only                                               | Own task; derive one source from the other — no comparator test (see below). Sources that must stay separate: comparator test first, failing before the fix                                                                                    |
+| **Overtest**      | A test or case that `test-core` › Test What the Project Computes or › One Test per Distinct Branch says should not exist | Deletion task, no new tests, gated by unchanged production coverage (see below)                                                                                                                                                                |
+| **Smell**         | Same class as a past bug, harmless today                                                                                 | Fix it when the fix is in scope and nothing depends on today's behavior; otherwise document it. Only a fix that changes behavior something depends on is a choice (`rules/decision-policy.md` exception 1). Silent status quo is not an option |
+| **DRY**           | Verified duplication across files                                                                                        | No-new-tests task, verified by the per-task gate                                                                                                                                                                                               |
+| **Docs drift**    | Docs disagree with source                                                                                                | `docs:` task; verify signatures against source, never from memory                                                                                                                                                                              |
+| **Audited clean** | Checked and sound                                                                                                        | Record in the round's Context ("record only") — within-round coverage tracking, **not** cross-round memory; never read it in a later round                                                                                                     |
+| **Refuted**       | Claim is false                                                                                                           | Append to the ledger — this stops round N+1 re-chasing it while the disproof holds                                                                                                                                                             |
+| **Declined**      | Change is _possible_ but unwise (order-sensitive, intentionally divergent, theoretical-only risk vs. real churn)         | Record in Context as "reviewed, declined" with the reason — do not implement                                                                                                                                                                   |
 
 A confirmed simplification finding routes by the diff its fix produces, not by which lens or tag
 reported it: a fix that leaves output byte-identical (dead-code deletion, duplication merge) is a
@@ -182,7 +185,7 @@ The harness's **Diff Acceptability** section may add project-specific rules on t
 
 ## Bright Lines
 
-- **No execution before plan approval.** The plan must pass through `ExitPlanMode` and receive an
+- **No execution before plan approval.** The plan must be presented in conversation and receive an
   explicit go-ahead — given _after_ the plan is presented, in the _current_ session — before any TDD
   cycle, code edit, or baseline snapshot runs. Reading an existing plan file, loading skills, or a
   plan written in a prior session does not count — a plan from an earlier conversation carries no
@@ -200,16 +203,16 @@ The harness's **Diff Acceptability** section may add project-specific rules on t
 
 If any of these describes what you are doing right now, stop:
 
-- You are about to edit, snapshot, or commit and cannot point to an `ExitPlanMode` approval from
-  this session.
+- You are about to edit, snapshot, or commit and cannot point to an explicit go-ahead in this
+  conversation.
 - A finder dispatch you are drafting carries rubric text, a `model:`, or an `effort:` — the agents
   define their own.
 - Your fan-out roster has no simplification lens, no cross-file lens (`vet-codebase`), no test lens
   (`vet-test`, `vet-test-merit`, `vet-test-suite`), or the global tier is missing from it.
 - You are reading a diff hunk and forming the words "looks fine" or "cosmetic."
-- You are writing plan content inside plan mode instead of to
-  `<repo-root>/.planning/hardening-wip.md` before entering it (harness rounds — standalone rounds
-  author in the plan-mode file).
+- You are about to call `EnterPlanMode` or `ExitPlanMode` — plan content goes to
+  `<repo-root>/.planning/hardening-wip.md` (standalone rounds: `.planning/plan-<slug>.md`), and
+  approval happens in conversation.
 - You are about to skip a re-reported claim without re-checking its ledger mechanism.
 
 ## Rationalizations That Mean You're About to Fail
@@ -226,11 +229,11 @@ If any of these describes what you are doing right now, stop:
 | "Bug and DRY finders cover the fan-out — the simplification lens is optional"              | The simplification lens is mandatory and catches what correctness finders miss (stdlib / native / over-engineering). A roster without it is incomplete, not lean — STOP and add it.                                                  |
 | "I'll inline the finder's rubric in the prompt — same content, one fewer skill load"       | A skill is the source of truth; a pasted gloss forks it and goes stale the next time `scan-bug` or `scan-simplification` is edited. The finder prompt must tell the sub-agent to invoke the skill, not carry a copy of its contents. |
 | "The tasks are obvious — I'll skip straight to TDD"                                        | The approval step is where the user decides what to execute, reorder, or cut. Skipping it removes their agency.                                                                                                                      |
-| "The plan already exists — I'll just start executing"                                      | A plan from a prior session was never approved in this one. Enter plan mode, present it, wait for the go-ahead.                                                                                                                      |
+| "The plan already exists — I'll just start executing"                                      | A plan from a prior session was never approved in this one. Present it in conversation, wait for the go-ahead.                                                                                                                       |
 | "I'll add the finder's claims to the plan unverified"                                      | Plan tasks would chase phantoms; repro-first is cheaper. Verify before it enters the plan.                                                                                                                                           |
 | "The reviewer and my re-verification disagree — one more verification pass will settle it" | One re-verification per finding, then it goes to the user marked contested. Extra passes launder uncertainty into false confidence.                                                                                                  |
 | "DRY task — I'll write tests for the extracted code"                                       | DRY tasks are gated by the existing suite plus the diff. New tests belong to behavior tasks.                                                                                                                                         |
 | "Coverage dropped a fraction, the threshold still passes"                                  | A drop is a branch that just lost its last test. The Overtest task fails until a direct test at the owning module covers it.                                                                                                         |
 | "The landmine needs a comparator test, the table says so"                                  | Only when the two sources stay separate. Once one derives from the other, nothing can drift — the test guards a deliberate edit.                                                                                                     |
 | "I'll run the diff gate once at the end of the round"                                      | A dirty hunk can then no longer be attributed to a task; rollback granularity is lost. Gate per task.                                                                                                                                |
-| "I'll condense the plan for presentation"                                                  | The presented plan and the executed plan are the same document. Author once, directly in `<repo-root>/.planning/hardening-wip.md`; the plan-mode file and the presentation are copies of it, never a re-authored summary.            |
+| "I'll condense the plan for presentation"                                                  | The presented plan and the executed plan are the same document. Author once, directly in `<repo-root>/.planning/hardening-wip.md`; the presentation points at it, never a re-authored summary.                                       |
