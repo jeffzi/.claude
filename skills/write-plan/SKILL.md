@@ -171,20 +171,22 @@ Every task's deliverable is test code with no production-code change → read
 ## Open Decisions
 
 While drafting, list under `## Decisions` in the plan file every choice the plan makes that the
-spec, roadmap or user did not settle. Before the review passes, resolve each per
-`rules/decision-policy.md` › Resolve before asking: one `decision-resolver` per group of entries
+spec, roadmap or user did not settle and that passes `rules/decision-policy.md` › Is it a decision?;
+a choice the gate rejects is written into its task directly. Before the review passes, resolve each
+per `rules/decision-policy.md` › Resolve before asking: one `decision-resolver` per group of entries
 that share their evidence, all in one parallel message (do NOT set model). Apply each `Resolved`
 ruling to the tasks. Each entry ends as one line in the template's form: `<choice> — <Resolved:
 option | Escalated> — <deciding evidence>`. Done when no entry is without a ruling. An `Escalated`
 entry's tasks name the open point in their Notes; once the user answers, apply the answer and
 rewrite the entry as `<choice> — User: <option> — "<their words>"`.
 
-Your reading of a spec sentence is a choice when the sentence allows another one, and so is a scope
-you derive ("X waits for step N"). Both go under `## Decisions` and to the resolver. A Notes
-paragraph or a behavior line never settles them. Before the review passes, check each behavior that
-allows, blocks, includes or defers a case ("a retry after the timeout is allowed", "the cached path
-skips validation"): when a general rule and its exception, two sections, or the spec's silence would
-let a reader write it the other way, it is a choice, and it goes under `## Decisions`.
+Your reading of a spec sentence is a choice when the sentence allows another one whose result a user
+or caller could observe, and so is a scope you derive ("X waits for step N"). Both go under `##
+Decisions` and to the resolver. A Notes paragraph or a behavior line never settles them. Before the
+review passes, check each behavior that allows, blocks, includes or defers a case ("a retry after
+the timeout is allowed", "the cached path skips validation"): when a general rule and its exception,
+two sections, or the spec's silence would let a reader write it the other way, it is a choice, and
+it goes under `## Decisions`.
 
 ## Review Before Presenting
 

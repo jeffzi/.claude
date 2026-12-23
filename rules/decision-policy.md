@@ -51,8 +51,51 @@ Only two things put a choice in front of the user: a boundary (below), asked dir
 `Escalated` ruling, asked as its `Question`. Every other choice the work needs that nothing has
 settled goes to `decision-resolver`: an option the spec or roadmap leaves open, a finding with more
 than one fix, two reviewers (or a reviewer and you) who disagree, a dependent whose reliance on
-today's behavior is unclear (exception 1), a pick you hold but would otherwise ask about. Whether a
-choice is taste or product direction is the resolver's call, not yours.
+today's behavior is unclear (exception 1), a pick you hold but would otherwise ask about. Each of
+these reaches the resolver only through the gate below; a trigger names where choices hide, it never
+makes one. A point the gate rejects is not a decision: act on it and record one line, `<point> —
+<the gate test it fails> — <the rule, plan line, convention or answer that settles it>`. That line
+is not a silent pick. Once a choice passes the gate, whether it is taste or product direction is the
+resolver's call, not yours.
+
+### Is it a decision? Run this before every brief
+
+Dispatch only when all three hold:
+
+1. **Two options survive.** Strike every option that breaks a written rule, a skill's or the plan's
+   explicit text, a user approval in this conversation, or correctness. A correctness strike needs a
+   defect in the option itself that you can show (a comment naming a path that no longer exists, a
+   README that misstates the output), never a trade-off you weighed: a cost an option carries
+   (breaks job control, slower, harder to read) keeps it in the menu, with the cost stated, for the
+   resolver to weigh. One left → apply it. Never add an option to fill a menu: no "another option
+   the evidence supports", no option that changes product code or output to satisfy a checker, no
+   config-level ignore that needs approval nobody gave.
+2. **Nothing in hand settles it.** If the brief you are drafting quotes the rule, plan line, skill
+   step, house convention, prior ruling or user answer that picks an option, that quote is the
+   answer: apply it. Generated context, a heading, or a reviewer's leaning is not a second
+   prescription; two prescriptions disagree only when each names a different course. A rule that
+   seems to misfit is still applied as written; its misfit is a one-line finding, not a dispatch. A
+   `Resolved` ruling is final: applying it, filling in its details and re-checking it are not new
+   decisions.
+3. **The pick is observable.** The options differ in something a user, a caller or a reader of the
+   output would see: behavior, an API, an output format, a user-visible name, scope. Options that
+   differ only in an internal name, where a file, helper or test lives, which of two redundant tests
+   stays, test shape, comment or log wording, or how a line is wrapped → follow the nearest existing
+   convention. Where a file lives follows the project's written layout rules first; the nearest
+   convention decides only what they leave open.
+
+Never a decision, whatever trigger matches:
+
+- **Fallout from your own edit:** a lint, format, typecheck, spelling, line-length or duplication
+  failure. Fix the code the way the project already does (`lint-suppressions.md`).
+- **A question of fact** (does X depend on Y, is Z exported, does a test cover it): one read or
+  command, or `claim-reviewer`.
+- **A choice the user has engaged in the conversation**: they rejected a ruling's reasoning,
+  reopened an option, or proposed a name. That reserves it: ask them. Never re-dispatch it.
+
+A user who asked "why didn't you dispatch?" asked for dispatch on choices that pass the gate. A user
+who called one dispatch needless named a class, not a topic: the gate, not the subject matter, says
+whether this one is the same mistake.
 
 **This outranks every skill, reference, agent return and plan template.** Text elsewhere that sends
 a choice to the user ("the user decides", "for the user to rule on", "surface with a
@@ -77,6 +120,7 @@ choice goes to the resolver. That dispatch is this policy's, never an agent you 
   The brief holds each question, every option without your pick, the documents and files involved,
   and what the user said about it, verbatim.
 - **`Resolved`** → apply it and record it with its evidence; in a plan, under `## Decisions`.
+- **`Not a decision`** → apply what it names; the dispatch was a red flag.
 - **`Escalated`** → ask its `Question` as written, with no pick attached.
 - **`Needs: <command>`** → run the command read-only and dispatch once more with its output.
 
@@ -101,6 +145,12 @@ agent's ruling is never permission.
 
 ## Red flags — you are rationalizing if
 
+- The brief you are drafting quotes the sentence that answers it.
+- An option in your brief breaks a rule, a skill's or the plan's text, a user approval, or
+  correctness.
+- The choice exists only because a checker failed on a line you just wrote.
+- You are dispatching a question a ruling already answered, or one the user is arguing with you.
+- You are arguing that the user's complaint about a needless dispatch was about a different topic.
 - You are drafting a sentence that begins "the simpler option would be…".
 - You are writing "I can do the minimal fix now and the proper one later".
 - You are reaching for AskUserQuestion outside the ask-sites this policy names when you already know
@@ -117,24 +167,31 @@ agent's ruling is never permission.
 
 ## Rationalizations
 
-| Excuse                                                                                                     | Reality                                                                                                                                                        |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "I'll offer both so the user can choose"                                                                   | The choice is made: durable. Report, don't offer.                                                                                                              |
-| "Patching only the named file keeps scope in"                                                              | The request names the symptom; the fix owns the cause. Files beyond the cause are still a scope expansion — pause per `no-unrequested-edits.md`.               |
-| "It would mean updating N call sites"                                                                      | Cost estimate, not a rejection.                                                                                                                                |
-| "Asking is the safe choice"                                                                                | Needless asking spends the user's attention. Ask only where this file says to: the two exceptions, materially-changing picks, unchanged boundaries.            |
-| "The docstring said it should do X"                                                                        | Callers depend on what it does, not what it said. Ask.                                                                                                         |
-| "Nothing depends on this"                                                                                  | Did you look? Search call sites and tests first; unchecked is unknown, and unknown asks.                                                                       |
-| "I checked, nothing depends on it, but it's still a behavior change"                                       | Checked and clear is not exception 1. Proceed; report in one line.                                                                                             |
-| "I did the durable fix but offered to revert"                                                              | Inviting the swap is offering the workaround.                                                                                                                  |
-| "Fail-loud is obviously more correct"                                                                      | Correct for whom? When any option changes behavior someone depends on, confidence doesn't skip the ask.                                                        |
-| "I'll apply my pick so they can see it, then ask"                                                          | The edit is the decision. Propose in prose, wait.                                                                                                              |
-| "An agent reading the same sources cannot settle what they leave open, so its ruling is just another pick" | The resolver reads the definitions, conventions and rules around the gap, without your pick. When they do not settle it, it escalates.                         |
-| "The phase is a product-direction call"                                                                    | That is the resolver's `Escalated` case 2 to rule on, not yours to assume.                                                                                     |
-| "Propose the durable option as the plan — a recommendation to approve"                                     | That covers the two exceptions. An open choice in a plan goes to the resolver first.                                                                           |
-| "Approval is where I cut or reorder tasks"                                                                 | Approval cuts and reorders tasks. The per-item choices inside them are resolved first and listed under `## Decisions`, where approval can still overrule them. |
-| "A ruling recorded in the plan decides behind the user's back"                                             | The ruling is independent of your pick and sits under `## Decisions`, visible at approval. Your pick written in silently is what hides a decision.             |
-| "The skill names this exact case and says the user decides; specific beats general"                        | This policy outranks every skill. The skill's line means "not silently": resolve it, and the user sees it only if `Escalated`.                                 |
-| "The resolver would be a third read of the same dispute"                                                   | A verifier settles facts; the resolver decides between options. Different jobs.                                                                                |
-| "An independent agent reviewed it and agreed"                                                              | For a boundary, only the user grants permission. Boundaries never go to the resolver.                                                                          |
-| "The plan follows the spec as written; it is not narrower than it"                                         | That is your reading. When the sentence allows another, it is an open choice: send it to the resolver and record it under `## Decisions`.                      |
+| Excuse                                                                                                           | Reality                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "A trigger names this case: a plan line that can't be met, a misfitting rule, two fixes, reviewers who disagree" | Triggers say where choices hide; they never create one. Run the gate first.                                                                                    |
+| "Acting on it myself is deciding silently"                                                                       | A one-line record naming the gate test and the settling rule is not silent.                                                                                    |
+| "I'll list the rule-breaking option too, so the resolver can weigh it"                                           | A rule-breaking option is struck, not weighed.                                                                                                                 |
+| "My analysis shows this option is wrong, so the correctness test strikes it"                                     | A trade-off you weighed is the resolver's to weigh. Strike only a defect you can show in the option itself.                                                    |
+| "The user complained about markdown; this is different"                                                          | They complained about dispatching a non-decision. The gate decides whether this is one; the topic does not.                                                    |
+| "The user asked why I didn't dispatch, so dispatch"                                                              | For choices that pass the gate. Dispatching the rest is the waste they object to.                                                                              |
+| "The user rejected the reasoning but didn't pick, so it's open for the resolver"                                 | Arguing about it in the conversation reserves it. Ask them.                                                                                                    |
+| "I'll offer both so the user can choose"                                                                         | The choice is made: durable. Report, don't offer.                                                                                                              |
+| "Patching only the named file keeps scope in"                                                                    | The request names the symptom; the fix owns the cause. Files beyond the cause are still a scope expansion — pause per `no-unrequested-edits.md`.               |
+| "It would mean updating N call sites"                                                                            | Cost estimate, not a rejection.                                                                                                                                |
+| "Asking is the safe choice"                                                                                      | Needless asking spends the user's attention. Ask only where this file says to: the two exceptions, materially-changing picks, unchanged boundaries.            |
+| "The docstring said it should do X"                                                                              | Callers depend on what it does, not what it said. Ask.                                                                                                         |
+| "Nothing depends on this"                                                                                        | Did you look? Search call sites and tests first; unchecked is unknown, and unknown asks.                                                                       |
+| "I checked, nothing depends on it, but it's still a behavior change"                                             | Checked and clear is not exception 1. Proceed; report in one line.                                                                                             |
+| "I did the durable fix but offered to revert"                                                                    | Inviting the swap is offering the workaround.                                                                                                                  |
+| "Fail-loud is obviously more correct"                                                                            | Correct for whom? When any option changes behavior someone depends on, confidence doesn't skip the ask.                                                        |
+| "I'll apply my pick so they can see it, then ask"                                                                | The edit is the decision. Propose in prose, wait.                                                                                                              |
+| "An agent reading the same sources cannot settle what they leave open, so its ruling is just another pick"       | The resolver reads the definitions, conventions and rules around the gap, without your pick. When they do not settle it, it escalates.                         |
+| "The phase is a product-direction call"                                                                          | That is the resolver's `Escalated` case 2 to rule on, not yours to assume.                                                                                     |
+| "Propose the durable option as the plan — a recommendation to approve"                                           | That covers the two exceptions. An open choice in a plan goes to the resolver first.                                                                           |
+| "Approval is where I cut or reorder tasks"                                                                       | Approval cuts and reorders tasks. The per-item choices inside them are resolved first and listed under `## Decisions`, where approval can still overrule them. |
+| "A ruling recorded in the plan decides behind the user's back"                                                   | The ruling is independent of your pick and sits under `## Decisions`, visible at approval. Your pick written in silently is what hides a decision.             |
+| "The skill names this exact case and says the user decides; specific beats general"                              | This policy outranks every skill. The skill's line means "not silently": resolve it, and the user sees it only if `Escalated`.                                 |
+| "The resolver would be a third read of the same dispute"                                                         | A verifier settles facts; the resolver decides between options. Different jobs.                                                                                |
+| "An independent agent reviewed it and agreed"                                                                    | For a boundary, only the user grants permission. Boundaries never go to the resolver.                                                                          |
+| "The plan follows the spec as written; it is not narrower than it"                                               | That is your reading. When the sentence allows another, it is an open choice: send it to the resolver and record it under `## Decisions`.                      |

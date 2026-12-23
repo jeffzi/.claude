@@ -22,9 +22,25 @@ git status --short                               # not clean: the paths the rows
 
 | State                                                                       | Action                                                                                                         |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| On `<trunk>`, a local `<slug>` branch the start point claims (below)        | `git switch <slug>`, then follow the next row as a resumed run                                                 |
 | On `<trunk>`, clean or dirty only in files a task names                     | Check the local trunk (below), then `ils branch <slug>`, which carries the uncommitted files to the new branch |
 | On any other branch, clean or dirty only in files its unfinished task names | Work there; resume at the unfinished task — this is the run's branch                                           |
 | Any dirty or staged path no task names, on any branch                       | Halt 4 naming those paths only                                                                                 |
+
+A dead or halted session leaves its branch behind, and a re-run started from the trunk would
+otherwise see `ils branch` refuse the name. Check for it before the trunk check:
+
+```bash
+git rev-parse --verify --quiet refs/heads/<slug>
+git merge-base --is-ancestor <start> <slug>       # <start>: the plan's `## Run` › `Start:` line
+```
+
+The branch exists, the plan has a `Start:` line, and the sha is an ancestor of `<slug>` → the branch
+is this run's: `git switch <slug>` (never `-f`), then resume as on any other branch. A plain switch
+refuses rather than overwrite uncommitted files, and the plan file is untracked, so it stays in
+place. The switch exits non-zero → halt 4 with its output; the user is still on the trunk. The
+branch exists without a claiming `Start:` line → it may be unrelated work under the same name: go on
+to `ils branch`, whose refusal is halt 4.
 
 On the trunk, check that the local trunk carries nothing origin lacks:
 
@@ -80,9 +96,14 @@ are.
 1. Read the ledger. Take every entry marked `Confirmed` that is not `dismissed`, and list the run's
    files (§ The start point). An entry whose file is not in that list is out of scope (SKILL.md §
    Findings): it stays `Confirmed`, unfixed, for the report — no question.
-2. For each in-scope entry, decide once: would the fix change behavior something depends on (search
-   call sites and tests, `rules/decision-policy.md` exception 1)? Yes → mark the entry `needs
-   decision`, with the dependent's `file:line`, and leave it. No → it goes into the batch.
+2. For each in-scope entry, search call sites and tests once: would the fix change behavior
+   something depends on (`rules/decision-policy.md` exception 1)? No → it goes into the batch. Yes →
+   it is an open choice when two fixes survive the gate (`rules/decision-policy.md` › Is it a
+   decision?; SKILL.md § Open Choices): dispatch `decision-resolver`, one brief per group of entries
+   that share their evidence, all in one parallel message, with each dependent's `file:line`. A
+   ruling that the fix goes ahead → the batch, the dependent updated in the same fix. Any other
+   ruling → mark the entry `needs decision`, with the dependent's `file:line` and the ruling's
+   `Question`, and leave it.
 3. Dispatch **one** `/tdd` invocation carrying the batch, one behavior per finding, each worded as
    the outcome the fix restores plus the file. `--no-commit` runs pass `no-commit plan execution` as
    usual; otherwise `/tdd` commits per cycle on the run's branch, each with a composed message.

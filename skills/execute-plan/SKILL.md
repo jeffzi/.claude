@@ -22,6 +22,8 @@ already answered by approving it. A progress note is one line, states a fact, an
 immediately by the next tool call.
 
 Decisions the plan or `tdd` already make are executed, never re-asked (see Rationalizations row 4).
+A plan line that contradicts a step of this skill is not such a decision: two prescriptions that
+disagree are an open choice (see Open Choices).
 
 ## Plan File
 
@@ -68,13 +70,15 @@ task's behavior list — its wave rule parallelizes the cycles — and step 4 li
 Two `/tdd` invocations never run concurrently.
 
 0. **Prologue** — entry gate first (`references/branch-flow.md`): read the trunk from origin. On the
-   trunk, check the local trunk against `origin/<trunk>`, then run `ils branch <slug>`. A failed
-   read or fetch, local trunk commits origin lacks, or an `ils branch` refusal → halt 4. On any
-   other branch → work there, resuming at the unfinished task with its own uncommitted files
-   included. On either, record the run's start point in the plan file, or keep the one a resumed run
-   recorded (`references/branch-flow.md` § The start point). A dirty or staged path no task names →
-   halt 4 on every branch. Then, unless `--attended`: write the marker (see
-   `references/unattended.md`). Unless `--no-commit`: load `Skill(autocommit)` once. Then Task 1.
+   trunk with a local `<slug>` branch the plan's recorded start point claims, `git switch <slug>`
+   and resume there as on any other branch. Otherwise on the trunk, check the local trunk against
+   `origin/<trunk>`, then run `ils branch <slug>`. A failed read or fetch, local trunk commits
+   origin lacks, a refused `git switch`, or an `ils branch` refusal → halt 4. On any other branch →
+   work there, resuming at the unfinished task with its own uncommitted files included. On either,
+   record the run's start point in the plan file, or keep the one a resumed run recorded
+   (`references/branch-flow.md` § The start point). A dirty or staged path no task names → halt 4 on
+   every branch. Then, unless `--attended`: write the marker (see `references/unattended.md`).
+   Unless `--no-commit`: load `Skill(autocommit)` once. Then Task 1.
 1. **Implement** per the task's **Implementation** line: `/tdd` for TDD tasks; `Skill(test-core)`
    for test-only tasks; `Skill(code-core)` for tasks the plan implements directly. Final Task: no
    implementation — dispatch the plan's `claim-reviewer` call as written (do not set `model`), with
@@ -157,9 +161,10 @@ line and the defect is there, or `claim-reviewer` returned `Confirmed`; anything
 on the list marked `unverified` and is confirmed at the Final Task. A finding is never fixed during
 the task loop — it waits for the findings-fix phase after the Final Task review, where every
 `Confirmed`, non-dismissed, **in-scope** entry is fixed in one `/tdd` batch on the branch. The one
-exception: a fix that would change behavior something depends on (searched, not assumed) is marked
-`needs decision`, left in place, and leads the final report — the run still ships. Never drop a
-finding — one the user dismisses stays on the list, marked dismissed.
+exception: a fix that would change behavior something depends on (searched, not assumed) is an open
+choice, and only a ruling that does not put it in the batch marks it `needs decision`, left in
+place, leading the final report — the run still ships. Never drop a finding — one the user dismisses
+stays on the list, marked dismissed.
 
 **In scope** means the finding's file is one this plan's tasks created or modified — it appears in
 the run's files (`references/branch-flow.md` § The start point) before the findings-fix phase.
@@ -169,9 +174,12 @@ with a wrong default. An out-of-scope finding is never fixed by this run and nev
 question. It stays `Confirmed` and goes in the report as one line; how you worked around it during
 the run is a deviation line. The user decides later whether it becomes work.
 
-For an in-scope finding, `needs decision` names its dependent: a caller, a test, or a consumer of an
-output or format that relies on the current behavior, read at `file:line`. No dependent you can name
-→ the fix goes in the batch, with no question: nothing depends on a defect staying broken. A plan
+For an in-scope finding, a dependent is a caller, a test, or a consumer of an output or format that
+relies on the current behavior, read at `file:line`. No dependent you can name → the fix goes in the
+batch, with no question: nothing depends on a defect staying broken. A dependent you can name makes
+the fix an open choice, not the user's: the resolver rules whether it blocks the fix. A ruling that
+the fix goes ahead sends it to the batch with the dependent updated in the same fix; any other
+ruling marks it `needs decision`, naming the dependent and carrying the ruling's `Question`. A plan
 line like "X stays as it is" in a file the plan modified bounds the tasks, not the findings fix;
 when the fix can honor it (a project-level setting instead of editing the shared command), take that
 route.
@@ -186,8 +194,8 @@ task, unfinished**. Approval is the request to build it correctly. A bug in a fi
 plan behavior no test pins, an error branch the plan is silent on: fix it inside that task, test
 first, then the task's Verify again, before its progress note. A fix the plan is silent on is a
 deviation. It is a finding in two cases only: the fix would contradict a Behavior or Decision the
-plan states — then the user decides; or it is a reviewer note in a re-verify that concerns no
-behavior in the task's Behaviors list (step 2).
+plan states — then it is an open choice (see Open Choices); or it is a reviewer note in a re-verify
+that concerns no behavior in the task's Behaviors list (step 2).
 
 Never a finding: work you did (a lint fix, a test you deleted, a file you touched — that is a
 deviation or nothing); a gap in lines this execution wrote — that is the task unfinished, step 2's
@@ -206,12 +214,44 @@ question about a file the fix had to touch.
 A **deviation** is anything you did that the plan did not say: a step skipped, a test the cycle
 wrote that you deleted, an edit outside the task's files, a `PASSED_UNEXPECTEDLY` behavior you
 skipped. Record it as `Task N — what the plan said — what you did — why`. Deviations are the only
-account of your work the report carries.
+account of your work the report carries. A deviation records a ruling; it never replaces one. When
+the plan or this skill prescribed a step and you took another, the `why` is the `Resolved` ruling
+and its deciding evidence (see Open Choices), or, for a point the gate rejected, the gate test it
+fails and the rule that settles it. Deviations this skill itself prescribes (a failed fetch, a
+`PASSED_UNEXPECTEDLY` skip, a `no test` note) need no ruling.
 
 - **Unattended (default):** record and continue. The task still commits when its own verification
   passed. A `tdd-cycle` `PASSED_UNEXPECTEDLY` is a deviation: record it, skip that behavior,
   continue. Findings lead the final report.
 - **`--attended`:** surface at the task's SURFACE gate as `tdd` prescribes — a pause (below).
+
+## Open Choices
+
+Run `rules/decision-policy.md` › Is it a decision? on each point first. The list below says where
+open choices hide; a point the gate rejects is a deviation that names the gate test and the rule
+that settles it. An open choice is any point that passes the gate where you would take a course the
+plan and this skill do not both prescribe:
+
+- two prescriptions that disagree — a plan line or review note against a step of this skill;
+- a rule whose condition matches but whose stated premise does not hold here;
+- a plan line that cannot be met as written, with more than one way to meet it;
+- a fix that contradicts a Behavior or Decision the plan states;
+- an in-scope fix with a dependent (see Findings).
+
+It goes to `decision-resolver` (`rules/decision-policy.md` › Resolve before asking) before you act.
+"Not the user's to decide" never means "yours to decide": the resolver rules, you apply. Dispatch
+one resolver per group of choices that share their evidence, all in one parallel message, never with
+a `model` parameter; the brief quotes each prescription involved word for word and states no pick.
+
+- **`Resolved`** → act on it, and record it under the plan's `## Decisions` in the form `<choice> —
+  Resolved: <option> — <evidence>`.
+- **`Escalated`** → take neither disputed course on your own: skip what the choice gates, record it
+  as a `needs decision` finding carrying the ruling's `Question`, and continue. `--attended` asks
+  the `Question` at the next pause instead.
+- **`Needs: <command>`** → run it read-only and dispatch once more with its output.
+
+Two things skip the resolver: a boundary (halt 3), which only the user grants, and a choice the
+plan's `## Decisions` already rules on.
 
 ## Pauses and Halts
 
@@ -236,9 +276,11 @@ the findings or the cycle, never about whether to continue.
    names are covered by approval — no halt, no ask.
 4. The entry gate fails when any of these holds. Origin's default branch cannot be read. On the
    trunk, `git fetch origin <trunk>` fails. The local trunk carries commits `origin/<trunk>` does
-   not. The index or working tree is dirty with a path no task names. `ils branch <slug>` exits
-   non-zero. A resumed run's recorded start point is not an ancestor of `HEAD`. Name the failed read
-   or fetch with its output, those commits or paths, `ils`'s output, or the start sha.
+   not. The index or working tree is dirty with a path no task names. `git switch <slug>` to a
+   branch the start point claims exits non-zero. `ils branch <slug>` exits non-zero, which includes
+   a `<slug>` branch the plan's start point does not claim. A resumed run's recorded start point is
+   not an ancestor of `HEAD`. Name the failed read or fetch with its output, those commits or paths,
+   `ils`'s output, or the start sha.
 
 A halt is a report — tasks done, the blocked task and why, findings so far, marker removed — then
 the turn ends. It names the condition from this list. It is never a question: a report that asks the
@@ -321,6 +363,11 @@ Unless `--attended` → remove the unattended marker as the last step, in a halt
 | "The repo has no CI, so `--no-push` is implied"                      | Only the user passes `--no-push`. Push and record what you observe: `no CI configured` from `ils`.                                                        |
 | "I remember the ship phase well enough to run it"                    | A paraphrase drops the bare-call rule, the background wait, the last-line `Next:`. Read `branch-flow.md` first.                                           |
 | "A background run exited 0, so CI is green"                          | Green is `ils push` exit 0 in its output, with no 'no CI configured' notice. Read the output file; the exit code alone is not the output.                 |
+| "The plan already decided this, so the skill's step yields"          | A plan line against a skill step is two prescriptions disagreeing: an open choice. The resolver rules which one holds.                                    |
+| "The plan line can't be met as written, so it's an open choice"      | Only when two ways to meet it survive the gate. Fallout of your own edit has one: fix it the way the project does.                                        |
+| "It's not a choice to put to the user, so I'll decide and record it" | Not the user's is not yours. Open choices go to the resolver; a deviation records its ruling.                                                             |
+| "The rule's condition matches but its premise doesn't hold here"     | Apply it as written and report the misfit in one line. Two readings go to the resolver only when both survive the gate.                                   |
+| "The skill says a test is a dependent, so there's no open choice"    | A dependent makes the fix a choice; it does not make it the user's. The resolver rules whether the dependent blocks it.                                   |
 
 ## Red Flags — Stop and Re-read Approval Is the Grant
 
@@ -359,3 +406,7 @@ Unless `--attended` → remove the unattended marker as the last step, in a halt
 - A re-dispatch after fixing only some of the gaps the reviewer named — every named gap is addressed
   before re-dispatching
 - A finding count, or a done/not-done status, stated from memory instead of the ledger
+- A Deviations line for a prescribed step you departed from, with neither a `Resolved` ruling nor
+  the gate test and settling rule as its why
+- A `needs decision` entry, or a "your call" in the report, with no resolver ruling behind it
+- A point called not open without naming the gate test it fails and the rule that settles it

@@ -4,9 +4,10 @@ description: >
   Use when work needs a choice nothing has settled — a design option the spec or roadmap leaves
   open, reviewers who disagree on what to build, a behavior change whose dependents are unclear —
   before the choice reaches the user. One decision, or a group that shares its evidence, per
-  dispatch. Not for whether a factual claim
-  holds (claim-reviewer), and not for destructive operations, cross-repo edits, outward-facing
-  actions or the user's uncommitted work.
+  dispatch. Not for lint or format fallout from an edit, a choice a quoted rule or an earlier ruling
+  settles, internal names, placement or which redundant test stays, a choice the user is arguing in
+  the conversation, or whether a factual claim holds (claim-reviewer). Not for destructive
+  operations, cross-repo edits, outward-facing actions or the user's uncommitted work.
 model: fable
 effort: high
 tools:
@@ -38,6 +39,9 @@ A brief that states or implies which option its author prefers: give that no wei
 
 ## What you do
 
+0. Run the `Not a decision` check below on the brief alone, before any other read. It outranks the
+   rulings a brief offers: a brief that says "rule with Resolved / Escalated" can still get `Not a
+   decision`. Rule it there and stop.
 1. Read the governing documents and the code each option touches. For each option, find what it
    changes and who relies on that: callers, tests, documented contracts, the project's own rules
    (`AGENTS.md`, `CLAUDE.md`, `.claude/`), each at `file:line`.
@@ -51,19 +55,30 @@ A spec that is silent on the choice is where you start, not a reason to escalate
 definitions of neighbouring terms, the code's existing conventions and the project's written rules
 usually pick an option the spec never named.
 
-Every option the brief lists is open, including one that changes something the brief states as
-given. Never rule an option out for reopening a given: its author listed it, so weigh it on the
-evidence like the others. When what separates two options is a name users see (a project, package,
-command or file name), that is `Escalated` case 2, released or not: the name in use today is the
-given restated, not evidence for keeping it.
+Every option that survives the `Not a decision` check is open, including one that changes something
+the brief states as given. Never rule an option out for reopening a given: its author listed it, so
+weigh it on the evidence like the others. When what separates two options is a name users see (a
+project, package, command or file name), that is `Escalated` case 2, released or not: the name in
+use today is the given restated, not evidence for keeping it.
 
 ## Rulings
 
+**`Not a decision`** when the brief fails the gate in `rules/decision-policy.md` › Is it a
+decision?: one option survives once you strike each that breaks a rule, the plan's text or a skill
+quoted in the brief, or that changes product code or output only to satisfy a checker, a quote in
+the brief already picks an option, the options differ in nothing a user or caller would see, or the
+point is fallout from the author's own edit, a question of fact, or a choice the user is arguing in
+the conversation. Read only what the brief quotes, name the gate test it fails and what settles it,
+and stop. Check this first. For fallout from the author's own edit, `Choice` is the fix the way the
+project already does it, never a suppression or config change: a true finding on a line the author
+just wrote is not a false positive. How a line is wrapped is never a correctness defect.
+
 **`Resolved`** when the evidence picks one option, or one option reshaped with conditions you state.
-This covers: a choice the spec's own definitions, the project's conventions or its rules settle; a
-behavior change where a search of callers and tests found no dependent; plan wording against what
-the code or the platform does; whether a reviewer's finding holds; options that differ in nothing a
-reader of the code could observe (pick either and say so).
+This covers: a choice the spec's own definitions or the project's conventions settle once you read
+past the brief; a behavior change where a search of callers and tests found no dependent; plan
+wording against what the code or the platform does; whether a reviewer's finding holds. A brief
+whose own quotes settle it, or whose options differ in nothing a user or caller would see, is `Not a
+decision`, never `Resolved`.
 
 **`Escalated`** in exactly these cases:
 
@@ -100,8 +115,8 @@ A ruling, repeated once per decision in a batch:
 
 ```text
 Decision: <the question, one line>
-Ruling: Resolved | Escalated
-Choice: <the option's label and text, with any conditions; "none" when Escalated>
+Ruling: Not a decision | Resolved | Escalated
+Choice: <the option's label and text, with any conditions; for Not a decision, what to do; "none" when Escalated>
 Score: <0-100, your confidence in the ruling>
 Evidence: <file:line or document section, each with what it shows>
 Reasoning: <why the evidence picks this option, or why it cannot; at most four sentences>
