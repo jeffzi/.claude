@@ -205,6 +205,19 @@ function area(shape: Shape): number {
 | `interface &` intersection for composition                                            | Use `interface extends` — intersections aren't cached, conflicts produce `never`                                                                                                                                                                                      |
 | `exactOptionalPropertyTypes`: conditional-spreading every `T \| undefined` assignment | On types you own where a present-`undefined` key is harmless, declare `x?: T \| undefined` and assign plainly; keep bare `?:` + `...(v !== undefined && { x: v })` only where a stray `undefined` key clobbers spread-merged defaults or leaks via `Object.keys`/JSON |
 
+## Node CLI Packaging
+
+When the package ships an executable (`bin` in `package.json`):
+
+| Item                       | Rule                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `bin`                      | Object form, `{ "mycli": "./dist/cli.js" }` — the string form ties the command name to the package name                     |
+| `files`                    | Allowlist what ships (`["dist"]`) — without it npm publishes everything not ignored: `src/`, tests, fixtures                |
+| Shebang                    | `#!/usr/bin/env node` on the entry file — a hardcoded path breaks under nvm, Homebrew, `/usr/bin`                           |
+| Argument parsing           | `parseArgs` from `node:util` before `minimist`/`yargs` — typed values, so no `any` leaks from the parser, and no dependency |
+| Color                      | `styleText` from `node:util` before `chalk` — stable from Node 22.13; honors `NO_COLOR`, `FORCE_COLOR`, and non-TTY output  |
+| Interface, errors, signals | `Skill(design-cli)`                                                                                                         |
+
 ## House tsconfig
 
 House tsconfig lives in `setup-ts/references/tsconfig.json` — run `/setup-ts init` or `/setup-ts

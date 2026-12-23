@@ -13,6 +13,8 @@
 - [Arguments and Flags](#arguments-and-flags)
 - [Subcommands](#subcommands)
 - [Interactivity](#interactivity)
+- [Shell Completion](#shell-completion)
+- [Telemetry](#telemetry)
 - [Configuration Precedence](#configuration-precedence)
 - [Environment Variables](#environment-variables)
 - [Naming](#naming)
@@ -122,7 +124,9 @@ Use `FORCE_COLOR` to enable color and skip detection logic.
 2. Put the most important information last (where the eye goes).
 3. Use red sparingly and intentionally.
 4. Hide stack traces by default; show with `--debug` / `--verbose`.
-5. For unexpected errors: write debug log to file, show how to submit a bug report.
+5. For unexpected errors: write debug log to file, show how to submit a bug report. Print the tool
+   version, and prefill the issue URL with version, OS, and the error message so the report arrives
+   complete.
 6. Group multiple errors of the same type under one header (signal-to-noise).
 
 **Bad:**
@@ -171,11 +175,33 @@ Error: Config file not found: config.yml
 
 ## Interactivity
 
-1. Prompt only when stdin is a TTY. In scripts, require flags instead.
-2. `--no-input` disables all prompts. Fail with a message saying which flag to pass.
-3. Hide password input (disable echo).
-4. Ctrl-C exits immediately. Second Ctrl-C skips cleanup. Explain what happens.
-5. Make escape path clear. Don't be like vim.
+1. Prompt only when stdin and stdout are both TTYs and `CI` is unset. In scripts, require flags
+   instead. A stdin-only check still prompts under `cmd | tee log` and in CI runners that allocate a
+   TTY, and the run hangs.
+2. Never read piped stdin as prompt answers unless the command is documented to take them there.
+3. `--no-input` disables all prompts. Fail with a message saying which flag to pass.
+4. Hide password input (disable echo).
+5. Ctrl-C exits immediately. Second Ctrl-C skips cleanup. Explain what happens.
+6. SIGTERM (CI cancel, `kill`, container stop) and SIGHUP (terminal closed) run the same cleanup as
+   SIGINT, then exit 128+N. A SIGINT-only handler leaves lock files and temp dirs behind.
+7. Make escape path clear. Don't be like vim.
+
+## Shell Completion
+
+- Ship it once the CLI has subcommands, many flags, or dynamic values (resource names, branches).
+- Expose it as a subcommand that prints the script: `cmd completion bash|zsh|fish`. The user
+  redirects it into their completion dir.
+- Generate it from the parser's command definitions, so it cannot drift from `--help`.
+- Dynamic completion calls back into the CLI: print candidates only to stdout, diagnostics to
+  stderr.
+- Never edit `.bashrc`, `.zshrc`, or PowerShell profiles from an install hook.
+
+## Telemetry
+
+- Off by default. Ask once on first interactive run; record the answer in user config.
+- An env-var opt-out (`MYAPP_NO_TELEMETRY`) is not consent: the user never agreed to the default.
+- Document what is sent, where, and for how long. Never send paths, args, or env values.
+- Never block or fail a command on telemetry: no await on the critical path, errors swallowed.
 
 ## Configuration Precedence
 

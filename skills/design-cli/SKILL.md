@@ -63,6 +63,8 @@ obvious." Score each category (pass/total applicable).
 - [ ] Typo suggestions and per-subcommand help
 - [ ] Each subcommand has its own `--help`
 - [ ] Help links to web docs
+- [ ] CLIs with subcommands or many flags ship `cmd completion bash|zsh|fish`, generated from the
+      parser definitions; install scripts never edit shell rc files
 
 ### Arguments and Flags
 
@@ -88,12 +90,19 @@ obvious." Score each category (pass/total applicable).
 - [ ] Most important information printed last (eye drawn to bottom)
 - [ ] Stack traces hidden by default, shown with `--verbose` / `-d`
 - [ ] Bug report path provided (URL or "run `cmd --bug-report`")
+- [ ] Crash output names the tool version; the bug-report URL is prefilled with version, OS, and
+      error
 
 ### Interactivity and Safety
 
-- [ ] Prompts only when stdin is TTY; `--no-input` disables all prompts
+- [ ] Prompts only when stdin and stdout are both TTYs and `CI` is unset; `--no-input` disables all
+      prompts; piped stdin is never read as prompt answers
 - [ ] Dangerous operations require confirmation (or `--force`)
 - [ ] Ctrl-C exits immediately; second Ctrl-C skips cleanup
+- [ ] SIGTERM and SIGHUP run the same cleanup as SIGINT — CI cancellation and closed terminals send
+      these, not Ctrl-C
+- [ ] Telemetry is off until the user opts in; an env-var opt-out is not consent; what is sent is
+      documented
 
 ### Robustness
 
@@ -127,6 +136,8 @@ obvious." Score each category (pass/total applicable).
 | `--password` flag               | `--password-file` or stdin      |
 | Hang silently waiting for stdin | Show help when TTY and no input |
 | Catch-all subcommand            | Require explicit subcommand     |
+| Telemetry on, env-var opt-out   | Off until the user opts in      |
+| Cleanup only in SIGINT handler  | Same handler for SIGTERM/SIGHUP |
 
 ## Deep Reference
 
