@@ -58,7 +58,7 @@ their plural — `days_since_install`, never `day_since_install`. Suffixes and p
 | `_id` / `_key` / `_pk`                         | source identifier / system join key / primary key  |
 | `_dX`                                          | X days since install (`retention_d7`)              |
 | `_revenue` / `_net_revenue` / `_gross_revenue` | revenue (decimal)                                  |
-| `_prop` / `_pct` / `_pctl`                     | proportion [0,1] / unbounded percent / percentile  |
+| `_ratio` / `_pct` / `_pctl`                    | fraction (whole = 1) / percent (100) / percentile  |
 | `_name` / `_count` / `_amt`                    | **sparingly**, only when needed to avoid confusion |
 
 Prefixes: `is_` / `has_` for booleans, `total_` for sums, `pred_` for predicted values.
@@ -68,7 +68,7 @@ Baseline reflexes this table replaces:
 ```text
 ✗ spend_date, valid_from_at        ✓ spend_ds, valid_from_ts
 ✗ _loaded_at (leading underscore)  ✓ loaded_ts — names start with a letter
-✗ retention_d7_rate                ✓ retention_d7_prop (bounded 0–1)
+✗ retention_d7_rate                ✓ retention_d7_ratio (0–1, where 1 is the whole)
 ✗ gross_revenue_usd                ✓ gross_revenue — currency is a warehouse invariant
 ✗ payer_cnt, click_cnt             ✓ payer_count, click_count — `_count`, never `_cnt`
 ```
