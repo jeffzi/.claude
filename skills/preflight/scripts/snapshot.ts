@@ -16,14 +16,11 @@
  *
  * All paths are handled relative to the process working directory, which must be the same
  * directory the snapshot was saved from.
- *
- * CommonJS `require` is deliberate: ~/.claude/package.json declares {"type":"commonjs"},
- * so every .ts file under it loads as CJS.
  */
 
-const { spawnSync }: typeof import("node:child_process") = require("node:child_process");
-const fs: typeof import("node:fs") = require("node:fs");
-const path: typeof import("node:path") = require("node:path");
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 
 const TAR_NAME = "files.tar";
 const MANIFEST_NAME = "manifest.json";
@@ -156,7 +153,7 @@ function parseRestoreArgs(rest: string[]): RestoreArgs {
 
   // An empty --only would restore nothing and delete nothing while still reporting success,
   // which for a recovery tool is indistinguishable from a completed restore.
-  if (only !== null && only.length === 0) {
+  if (only?.length === 0) {
     fail("--only requires at least one file");
   }
 

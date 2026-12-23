@@ -24,14 +24,11 @@
  * ```
  *
  * Exit code: 0 for a green gate, 1 for a red one, 2 for a usage or setup error.
- *
- * CommonJS `require` is deliberate: ~/.claude/package.json declares {"type":"commonjs"},
- * so every .ts file under it loads as CJS.
  */
 
-const { spawnSync }: typeof import("node:child_process") = require("node:child_process");
-const fs: typeof import("node:fs") = require("node:fs");
-const path: typeof import("node:path") = require("node:path");
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 
 const USAGE = "usage: node gate.ts <captureDir> <name> <checkerCmd> <testCmd>";
 
@@ -96,7 +93,7 @@ function runHalf(command: string, capturePath: string): HalfOutcome {
     // A capture file that cannot be opened or read is an infrastructure failure, not a
     // verdict: exiting 1 here would tell the caller the gate is red.
     const reason = error instanceof Error ? error.message : String(error);
-    failSetup(`cannot write capture file ${capturePath}: ${reason}`);
+    return failSetup(`cannot write capture file ${capturePath}: ${reason}`);
   } finally {
     if (handle !== null) {
       fs.closeSync(handle);

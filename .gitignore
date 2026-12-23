@@ -10,6 +10,13 @@
 !settings.json
 !README.md
 !CLAUDE.md
+!package.json
+!package-lock.json
+!tsconfig.json
+!.oxlintrc.json
+!.oxfmtrc.json
+!vitest.config.ts
+!pyproject.toml
 
 # Allow GitHub config
 !.github/

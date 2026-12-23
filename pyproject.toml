@@ -1,0 +1,35 @@
+# Tool configuration only — this repo is not a Python project. Ruff and pyrefly
+# cover tracked skill scripts (skills/*/scripts); the pre-commit hooks pass only
+# tracked files, so vendored skills on disk are left alone.
+
+[tool.pyrefly]
+preset = "strict"
+project-includes = ["skills/*/scripts/**/*.py"]
+python-version = "3.14"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+include = ["skills/*/scripts/**/*.py", "pyproject.toml"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  # --- Docstrings (relaxed for practicality) ---
+  "D100", # missing docstring in public module
+  "D104", # missing docstring in public package
+  "D105", # missing docstring in magic method
+  "D107", # missing docstring in __init__ (doc at class level)
+  # --- Style preferences ---
+  "COM812", # trailing comma (handled by formatter)
+  "CPY001", # missing copyright notice (not wanted on every file)
+  "G004", # logging f-string (acceptable for modern Python)
+  "ISC001", # single-line implicit string concat (conflicts with formatter)
+]
+
+
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = true
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"

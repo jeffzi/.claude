@@ -28,6 +28,45 @@ repos:
         language: system
         types_or: [json, yaml, markdown]
 
+  # TypeScript skill scripts: type check, lint, format
+  - repo: local
+    hooks:
+      - id: tsc
+        name: tsc
+        entry: npx --no-install tsc -p tsconfig.json
+        language: system
+        files: ^skills/[^/]+/scripts/.*\.ts$
+        pass_filenames: false
+      - id: oxlint
+        name: oxlint
+        entry: npx --no-install oxlint --type-aware --disable-nested-config --deny-warnings
+        language: system
+        files: ^skills/[^/]+/scripts/.*\.ts$
+      - id: oxfmt
+        name: oxfmt
+        entry: npx --no-install oxfmt
+        language: system
+        files: ^skills/[^/]+/scripts/.*\.ts$
+
+  # Python skill scripts: lint, format, type check
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uvx ruff check --fix
+        language: system
+        files: ^skills/[^/]+/scripts/.*\.py$
+      - id: ruff-format
+        name: ruff format
+        entry: uvx ruff format
+        language: system
+        files: ^skills/[^/]+/scripts/.*\.py$
+      - id: pyrefly
+        name: pyrefly
+        entry: uvx pyrefly check
+        language: system
+        files: ^skills/[^/]+/scripts/.*\.py$
+
   # Shell formatting
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.12.0-2

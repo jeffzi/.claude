@@ -1,13 +1,11 @@
-// CommonJS `require` is deliberate: ~/.claude/package.json declares
-// {"type":"commonjs"}, so every .ts file under it loads as CJS.
-const { spawnSync }: typeof import("node:child_process") = require("node:child_process");
-const fs: typeof import("node:fs") = require("node:fs");
-const os: typeof import("node:os") = require("node:os");
-const path: typeof import("node:path") = require("node:path");
-const assert: typeof import("node:assert/strict") = require("node:assert/strict");
-const { afterEach, beforeEach, describe, it }: typeof import("node:test") = require("node:test");
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-const SCRIPT = path.join(__dirname, "gate.ts");
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+const SCRIPT = path.join(import.meta.dirname, "gate.ts");
 
 interface CliResult {
   status: number;
@@ -68,15 +66,15 @@ describe("gate", () => {
       "echo test-out",
     ]);
 
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(lines(result.stdout), [
+    expect(result).toMatchObject({ status: 0 });
+    expect(lines(result.stdout)).toStrictEqual([
       `CHECKERS: PASS (exit 0) -> ${capturePath("gate-entry-checkers.txt")}`,
       `TESTS: PASS (exit 0) -> ${capturePath("gate-entry-tests.txt")}`,
       "GATE: GREEN",
     ]);
-    assert.match(capture("gate-entry-checkers.txt"), /checker-out/);
-    assert.match(capture("gate-entry-checkers.txt"), /checker-err/);
-    assert.equal(capture("gate-entry-tests.txt").trim(), "test-out");
+    expect(capture("gate-entry-checkers.txt")).toMatch(/checker-out/);
+    expect(capture("gate-entry-checkers.txt")).toMatch(/checker-err/);
+    expect(capture("gate-entry-tests.txt").trim()).toBe("test-out");
   });
 
   describe("when the checker half fails", () => {
@@ -85,14 +83,14 @@ describe("gate", () => {
 
       const result = runGate([captureDir, "entry", "echo boom; exit 3", `echo ran > "${marker}"`]);
 
-      assert.equal(result.status, 1);
-      assert.deepEqual(lines(result.stdout), [
+      expect(result.status).toBe(1);
+      expect(lines(result.stdout)).toStrictEqual([
         `CHECKERS: FAIL (exit 3) -> ${capturePath("gate-entry-checkers.txt")}`,
         `TESTS: PASS (exit 0) -> ${capturePath("gate-entry-tests.txt")}`,
         "GATE: RED",
         "FAILING: (unparsed — see captures)",
       ]);
-      assert.equal(fs.existsSync(marker), true);
+      expect(fs.existsSync(marker)).toBe(true);
     });
   });
 
@@ -103,8 +101,8 @@ describe("gate", () => {
 
       const result = runGate([captureDir, "exit", checkerCmd, testCmd]);
 
-      assert.equal(result.status, 1);
-      assert.deepEqual(lines(result.stdout), [
+      expect(result.status).toBe(1);
+      expect(lines(result.stdout)).toStrictEqual([
         `CHECKERS: FAIL (exit 1) -> ${capturePath("gate-exit-checkers.txt")}`,
         `TESTS: FAIL (exit 1) -> ${capturePath("gate-exit-tests.txt")}`,
         "GATE: RED",
@@ -120,14 +118,14 @@ describe("gate", () => {
 
       const result = runGate([captureDir, "fix", "echo third-checkers", "echo third-tests"]);
 
-      assert.equal(result.status, 0, result.stderr);
-      assert.deepEqual(lines(result.stdout).slice(0, 2), [
+      expect(result).toMatchObject({ status: 0 });
+      expect(lines(result.stdout).slice(0, 2)).toStrictEqual([
         `CHECKERS: PASS (exit 0) -> ${capturePath("gate-fix-checkers-3.txt")}`,
         `TESTS: PASS (exit 0) -> ${capturePath("gate-fix-tests-3.txt")}`,
       ]);
-      assert.equal(capture("gate-fix-checkers.txt").trim(), "first-checkers");
-      assert.equal(capture("gate-fix-checkers-2.txt").trim(), "second-checkers");
-      assert.equal(capture("gate-fix-tests-3.txt").trim(), "third-tests");
+      expect(capture("gate-fix-checkers.txt").trim()).toBe("first-checkers");
+      expect(capture("gate-fix-checkers-2.txt").trim()).toBe("second-checkers");
+      expect(capture("gate-fix-tests-3.txt").trim()).toBe("third-tests");
     });
 
     it("keeps both halves on the same run number when an earlier run skipped one", () => {
@@ -135,12 +133,12 @@ describe("gate", () => {
 
       const result = runGate([captureDir, "entry", "echo checkers", "echo second-tests"]);
 
-      assert.equal(result.status, 0, result.stderr);
-      assert.deepEqual(lines(result.stdout).slice(0, 2), [
+      expect(result).toMatchObject({ status: 0 });
+      expect(lines(result.stdout).slice(0, 2)).toStrictEqual([
         `CHECKERS: PASS (exit 0) -> ${capturePath("gate-entry-checkers-2.txt")}`,
         `TESTS: PASS (exit 0) -> ${capturePath("gate-entry-tests-2.txt")}`,
       ]);
-      assert.equal(captureExists("gate-entry-checkers.txt"), false);
+      expect(captureExists("gate-entry-checkers.txt")).toBe(false);
     });
   });
 
@@ -148,13 +146,13 @@ describe("gate", () => {
     it("skips that half and gates on the other alone", () => {
       const result = runGate([captureDir, "entry", "echo ok", ""]);
 
-      assert.equal(result.status, 0, result.stderr);
-      assert.deepEqual(lines(result.stdout), [
+      expect(result).toMatchObject({ status: 0 });
+      expect(lines(result.stdout)).toStrictEqual([
         `CHECKERS: PASS (exit 0) -> ${capturePath("gate-entry-checkers.txt")}`,
         "TESTS: SKIPPED (no command)",
         "GATE: GREEN",
       ]);
-      assert.equal(captureExists("gate-entry-tests.txt"), false);
+      expect(captureExists("gate-entry-tests.txt")).toBe(false);
     });
   });
 
@@ -183,8 +181,8 @@ describe("gate", () => {
 
         const result = runGate(setupCase.args());
 
-        assert.equal(result.status, 2);
-        assert.match(result.stderr, setupCase.stderrPattern);
+        expect(result.status).toBe(2);
+        expect(result.stderr).toMatch(setupCase.stderrPattern);
       });
     });
   }
@@ -202,9 +200,9 @@ describe("gate", () => {
 
       const result = runGate([captureDir, "entry", "echo ok", "echo ok"]);
 
-      assert.equal(result.status, 2);
-      assert.match(result.stderr, /captures/);
-      assert.doesNotMatch(result.stdout, /GATE:/);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toMatch(/captures/);
+      expect(result.stdout).not.toMatch(/GATE:/);
     });
   });
 });

@@ -1,13 +1,11 @@
-// CommonJS `require` is deliberate: ~/.claude/package.json declares
-// {"type":"commonjs"}, so every .ts file under it loads as CJS.
-const { spawnSync }: typeof import("node:child_process") = require("node:child_process");
-const fs: typeof import("node:fs") = require("node:fs");
-const os: typeof import("node:os") = require("node:os");
-const path: typeof import("node:path") = require("node:path");
-const assert: typeof import("node:assert/strict") = require("node:assert/strict");
-const { afterEach, beforeEach, describe, it }: typeof import("node:test") = require("node:test");
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-const SCRIPT = path.join(__dirname, "snapshot.ts");
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+const SCRIPT = path.join(import.meta.dirname, "snapshot.ts");
 
 interface CliResult {
   status: number;
@@ -74,11 +72,11 @@ function tarEntries(): string[] {
   if (listing.error !== undefined) {
     throw listing.error;
   }
-  assert.equal(listing.status, 0, listing.stderr);
+  expect(listing).toMatchObject({ status: 0 });
   return listing.stdout
     .split("\n")
     .filter((line) => line !== "")
-    .sort();
+    .toSorted();
 }
 
 function manifest(): unknown {
@@ -87,8 +85,8 @@ function manifest(): unknown {
 
 function singleLine(output: string): string {
   const trimmed = output.trim();
-  assert.ok(trimmed !== "", "expected a summary line on stdout");
-  assert.equal(trimmed.includes("\n"), false, `expected one summary line, got: ${trimmed}`);
+  expect(trimmed).not.toBe("");
+  expect(trimmed).not.toContain("\n");
   return trimmed;
 }
 
@@ -96,10 +94,10 @@ describe("snapshot save", () => {
   it("writes a snapshot of the named files", () => {
     const result = saveFiles({ "a.txt": "A", "sub/b.txt": "B" });
 
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(manifest(), ["a.txt", "sub/b.txt"]);
-    assert.deepEqual(tarEntries(), ["a.txt", "sub/b.txt"]);
-    assert.match(singleLine(result.stdout), /saved\D*2\D+files/i);
+    expect(result).toMatchObject({ status: 0 });
+    expect(manifest()).toStrictEqual(["a.txt", "sub/b.txt"]);
+    expect(tarEntries()).toStrictEqual(["a.txt", "sub/b.txt"]);
+    expect(singleLine(result.stdout)).toMatch(/saved\D*2\D+files/i);
   });
 
   describe("when a named file is missing", () => {
@@ -108,10 +106,10 @@ describe("snapshot save", () => {
 
       const result = runCli(["save", snapDir, "a.txt", "missing.txt"]);
 
-      assert.equal(result.status, 1);
-      assert.match(result.stderr, /missing\.txt/);
-      assert.equal(fs.existsSync(path.join(snapDir, "files.tar")), false);
-      assert.equal(fs.existsSync(path.join(snapDir, "manifest.json")), false);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/missing\.txt/);
+      expect(fs.existsSync(path.join(snapDir, "files.tar"))).toBe(false);
+      expect(fs.existsSync(path.join(snapDir, "manifest.json"))).toBe(false);
     });
   });
 });
@@ -124,10 +122,10 @@ describe("snapshot restore", () => {
 
     const result = runCli(["restore", snapDir]);
 
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(read("a.txt"), "A");
-    assert.equal(read("sub/b.txt"), "B");
-    assert.match(singleLine(result.stdout), /restored\D*2/i);
+    expect(result).toMatchObject({ status: 0 });
+    expect(read("a.txt")).toBe("A");
+    expect(read("sub/b.txt")).toBe("B");
+    expect(singleLine(result.stdout)).toMatch(/restored\D*2/i);
   });
 
   const brokenSnapshots = [
@@ -138,7 +136,9 @@ describe("snapshot restore", () => {
     },
     {
       name: "the snapshot directory has no archive",
-      prepare: (): void => fs.mkdirSync(snapDir, { recursive: true }),
+      prepare: (): void => {
+        fs.mkdirSync(snapDir, { recursive: true });
+      },
       stderrPattern: /files\.tar/,
     },
   ];
@@ -150,8 +150,8 @@ describe("snapshot restore", () => {
 
         const result = runCli(["restore", snapDir]);
 
-        assert.equal(result.status, 1);
-        assert.match(result.stderr, snapshotCase.stderrPattern);
+        expect(result.status).toBe(1);
+        expect(result.stderr).toMatch(snapshotCase.stderrPattern);
       });
     });
   }
@@ -164,10 +164,10 @@ describe("snapshot restore", () => {
 
       const result = runCli(["restore", snapDir, "--edited", "a.txt", "created.txt"]);
 
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(read("a.txt"), "A");
-      assert.equal(exists("created.txt"), false);
-      assert.match(singleLine(result.stdout), /restored\D*1\D+deleted\D*1/i);
+      expect(result).toMatchObject({ status: 0 });
+      expect(read("a.txt")).toBe("A");
+      expect(exists("created.txt")).toBe(false);
+      expect(singleLine(result.stdout)).toMatch(/restored\D*1\D+deleted\D*1/i);
     });
   });
 
@@ -179,9 +179,9 @@ describe("snapshot restore", () => {
 
       const result = runCli(["restore", snapDir, "--only", "a.txt"]);
 
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(read("a.txt"), "A");
-      assert.equal(read("b.txt"), "edited B");
+      expect(result).toMatchObject({ status: 0 });
+      expect(read("a.txt")).toBe("A");
+      expect(read("b.txt")).toBe("edited B");
     });
 
     describe("when no files are listed", () => {
@@ -191,10 +191,10 @@ describe("snapshot restore", () => {
 
         const result = runCli(["restore", snapDir, "--only"]);
 
-        assert.equal(result.status, 1);
-        assert.match(result.stderr, /--only/);
-        assert.match(result.stderr, /at least one file/i);
-        assert.equal(read("a.txt"), "edited A");
+        expect(result.status).toBe(1);
+        expect(result.stderr).toMatch(/--only/);
+        expect(result.stderr).toMatch(/at least one file/i);
+        expect(read("a.txt")).toBe("edited A");
       });
     });
 
@@ -214,9 +214,9 @@ describe("snapshot restore", () => {
           "created-other.txt",
         ]);
 
-        assert.equal(result.status, 0, result.stderr);
-        assert.equal(exists("created-listed.txt"), false);
-        assert.equal(exists("created-other.txt"), true);
+        expect(result).toMatchObject({ status: 0 });
+        expect(exists("created-listed.txt")).toBe(false);
+        expect(exists("created-other.txt")).toBe(true);
       });
     });
 
@@ -240,10 +240,10 @@ describe("snapshot restore", () => {
             ...unrecoverableCase.editedArgs,
           ]);
 
-          assert.equal(result.status, 1);
-          assert.match(result.stderr, /unknown\.txt/);
-          assert.equal(read("a.txt"), "edited A");
-          assert.equal(exists("unknown.txt"), false);
+          expect(result.status).toBe(1);
+          expect(result.stderr).toMatch(/unknown\.txt/);
+          expect(read("a.txt")).toBe("edited A");
+          expect(exists("unknown.txt")).toBe(false);
         });
       });
     }
