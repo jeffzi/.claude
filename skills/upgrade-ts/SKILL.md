@@ -6,7 +6,8 @@ allowed-tools: >
   Bash(npm outdated:*), Bash(npm install:*),
   Bash(npm list:*), Bash(npx tsc:*),
   Bash(npx oxlint:*), Bash(npx oxfmt:*), Bash(npx vitest:*),
-  Bash(mise lock:*), Bash(mise install:*), Bash(mise exec -- task check:*)
+  Bash(mise lock:*), Bash(mise install:*), Bash(mise exec -- task check:*),
+  Bash(mise exec -- task lock-tools:*)
 model: sonnet
 effort: medium
 ---
@@ -80,10 +81,11 @@ If a conditional step is skipped (e.g., no changes needed), mark its task comple
 
 9. Run `npx vitest run` to verify all tests still pass (if test files exist)
 
-10. If `mise.toml` exists, run `mise lock --bump --minimum-release-age 3d --platform
-    macos-arm64,linux-x64,windows-x64`, then `mise install --locked`, then `mise exec -- task check
-    ONLY=mise-lock`. A gap means a tool release lacks an asset for a platform: report it. Without
-    `mise.toml`, skip this step.
+10. If `mise.toml` exists, run `mise exec -- task lock-tools -- --bump`, then `mise install
+    --locked`, then `mise exec -- task check ONLY=mise-lock`. When `Taskfile.yml` has no
+    `lock-tools` task, replace only the first command with `mise lock --bump --minimum-release-age
+    3d --platform macos-arm64,linux-x64,windows-x64`. A gap means a tool release lacks an asset for
+    a platform: report it. Without `mise.toml`, skip this step.
 
 ## Important Notes
 

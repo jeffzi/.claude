@@ -53,6 +53,7 @@ a fixed destination in the project root:
 | `links.yml`                                     | `.github/workflows/links.yml`           |
 | `dependabot.yml`                                | `.github/dependabot.yml`                |
 | `editorconfig`                                  | `.editorconfig`                         |
+| `gitattributes`                                 | `.gitattributes`                        |
 | `gitignore`                                     | `.gitignore`                            |
 | `npmrc`                                         | `.npmrc`                                |
 | `agents-md`                                     | `AGENTS.md`                             |
@@ -64,10 +65,10 @@ Copy to the **Destination** column name, not the template name; create missing d
 directories (`scripts/`, `tests/`, `.github/workflows/`, `.github/actions/setup-mise/`) before
 copying. `bootstrap.sh` must stay executable: copy it with `cp`, which keeps the mode, never
 `Write`. `mise.lock` has no template: `Skill(upgrade-ts)` generates it, and `update` never
-reconciles it. `editorconfig`, `gitignore`, and `npmrc` are stored dot-less, and `agents-md` and
-`agents-local-md` under neutralized names, because the real names would take effect on this skills
-repo itself (an `AGENTS.md` in `references/` would be auto-loaded as agent instructions when editing
-templates here).
+reconciles it. `editorconfig`, `gitattributes`, `gitignore`, and `npmrc` are stored dot-less, and
+`agents-md` and `agents-local-md` under neutralized names, because the real names would take effect
+on this skills repo itself (an `AGENTS.md` in `references/` would be auto-loaded as agent
+instructions when editing templates here).
 
 `AGENTS.local.md` and `.mcp.json` are per-developer files (gitignored). `init` seeds them if
 missing; `update` never reconciles them — they are personal overrides.

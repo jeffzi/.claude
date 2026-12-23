@@ -1,0 +1,6 @@
+root = true
+
+# A template: the .editorconfig it ships with asks for 2 spaces, and shfmt reads this one here.
+[skills/setup-ts/references/bootstrap.sh]
+indent_style = space
+indent_size = 2

@@ -17,6 +17,7 @@ jobs:
       contents: write # push the autoupdate branch
       pull-requests: write # open the update pull request
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -24,7 +25,7 @@ jobs:
       - uses: ./.github/actions/setup-mise # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects the $/ form
       - name: Upgrade the mise tools
         run: |
-          mise lock --bump --minimum-release-age 3d --platform macos-arm64,linux-x64,windows-x64
+          task lock-tools -- --bump
           mise install --locked
         env:
           GITHUB_TOKEN: ${{ github.token }}

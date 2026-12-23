@@ -12,5 +12,13 @@
     },
     "MD060": false,
   },
-  "ignores": [".planning/**", ".research/**", ".stryker-tmp/**", "LICENSE", "node_modules/**"],
+  "ignores": [
+    ".agents/**",
+    ".claude/**",
+    ".planning/**",
+    ".research/**",
+    ".stryker-tmp/**",
+    "LICENSE",
+    "node_modules/**",
+  ],
 }

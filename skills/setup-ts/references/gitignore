@@ -24,6 +24,11 @@ node_modules/
 .env.*
 !.env.example
 
+# Private keys
+*.pem
+*.key
+*.p12
+
 # Build output
 dist
 

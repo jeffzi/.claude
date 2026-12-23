@@ -2,6 +2,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    // The default glob also matches the tests of git worktrees under .claude/worktrees/.
+    include: ["tests/**/*.test.ts"],
     allowOnly: false,
     expect: { requireAssertions: true },
     restoreMocks: true,

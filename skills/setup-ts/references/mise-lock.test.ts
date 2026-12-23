@@ -61,7 +61,7 @@ describe("checkMiseLock", () => {
       });
 
       expect(() => {
-        checkMiseLock(text);
+        checkMiseLock(text, PLATFORMS);
       }).not.toThrow();
     });
   });
@@ -79,7 +79,7 @@ describe("checkMiseLock", () => {
       const text = lockfile({ [TASK]: [entry("3.54.0", { "windows-x64": override })] });
 
       expect(() => {
-        checkMiseLock(text);
+        checkMiseLock(text, PLATFORMS);
       }).toThrow(`${TASK}@3.54.0 on windows-x64`);
     });
 
@@ -93,7 +93,7 @@ describe("checkMiseLock", () => {
       });
 
       expect(() => {
-        checkMiseLock(text);
+        checkMiseLock(text, PLATFORMS);
       }).toThrow(
         inOrder(
           "npm:prettier@3.6.2 on windows-x64",
@@ -101,6 +101,27 @@ describe("checkMiseLock", () => {
           `${TASK}@3.53.1 on macos-arm64`,
         ),
       );
+    });
+  });
+
+  describe("when given only some platforms", () => {
+    it("ignores a gap on a platform it was not given", () => {
+      const text = lockfile({ [TASK]: [entry("3.54.0", { "windows-x64": null })] });
+
+      expect(() => {
+        checkMiseLock(text, ["macos-arm64", "linux-x64"]);
+      }).not.toThrow();
+    });
+
+    it.each([
+      { list: "no platform", platforms: [] },
+      { list: "an empty name", platforms: ["linux-x64", ""] },
+    ])("throws when the list holds $list", ({ platforms }) => {
+      const text = lockfile({ [TASK]: [entry("3.54.0")] });
+
+      expect(() => {
+        checkMiseLock(text, platforms);
+      }).toThrow(/platform/);
     });
   });
 
@@ -118,7 +139,7 @@ describe("checkMiseLock", () => {
       });
 
       expect(() => {
-        checkMiseLock(text);
+        checkMiseLock(text, PLATFORMS);
       }).not.toThrow();
     });
 
@@ -126,7 +147,7 @@ describe("checkMiseLock", () => {
       const text = lockfile({ [CFN_LINT]: [pypiEntry({ path: ".mise/locks/pypi-cfn-lint" })] });
 
       expect(() => {
-        checkMiseLock(text);
+        checkMiseLock(text, PLATFORMS);
       }).toThrow(`${CFN_LINT}@1.61.0 without a uv lockfile`);
     });
   });
@@ -137,7 +158,7 @@ describe("checkMiseLock", () => {
       { shape: "an array", text: "lockfile_version = 3\ntools = []\n" },
     ])("throws naming tools when it is $shape", ({ text }) => {
       expect(() => {
-        checkMiseLock(text);
+        checkMiseLock(text, PLATFORMS);
       }).toThrow(/tools/);
     });
   });
@@ -151,7 +172,7 @@ describe("checkMiseLock", () => {
       const text = lockfile({ [TASK]: entries });
 
       expect(() => {
-        checkMiseLock(text);
+        checkMiseLock(text, PLATFORMS);
       }).toThrow(TASK);
     });
   });

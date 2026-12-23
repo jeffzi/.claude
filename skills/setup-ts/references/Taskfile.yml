@@ -3,10 +3,14 @@ version: "3"
 
 vars:
   MISE: mise exec --
+  # The platforms mise.lock pins every tool for.
+  PLATFORMS: macos-arm64,linux-x64,windows-x64
 
 env:
   # uv installs mise's pypi tools from wheels only, never building an sdist: a build runs the
-  # package's own code and needs a compiler. Covers `mise install` and mise exec's auto-install.
+  # package's own code and needs a compiler. Covers the mise commands a task runs, never the
+  # auto-install of the `mise exec` that starts Task: bootstrap.sh, lefthook.yml and CI's setup
+  # action set it before that one.
   UV_NO_BUILD: "1"
 
 tasks:
@@ -22,6 +26,12 @@ tasks:
       - mise install --locked
       - task: _deps
       - "{{.MISE}} lefthook install"
+
+  lock-tools:
+    desc: Lock the tools in mise.toml for every platform; arguments after -- go to mise lock
+    deps: [_require-mise]
+    cmds:
+      - mise lock --minimum-release-age 3d --platform {{.PLATFORMS}} {{.CLI_ARGS}}
 
   test:
     desc: Run the tests with coverage; arguments after -- run only those, without coverage
@@ -80,6 +90,10 @@ tasks:
 
   # Runs CMD on existing, non-ignored files matching PATTERN (narrowed by the files after --), and
   # skips it when none match.
+  #
+  # xargs runs CMD on batches of at most 64 KiB of paths. `npx` joins its arguments into the single
+  # string it hands `sh -c`, and Linux refuses any one argument over 128 KiB, so one command line
+  # holding every path fails there once the matching paths pass that size.
   _on-files:
     internal: true
     vars:
@@ -90,14 +104,16 @@ tasks:
           ls-files --deleted -- {{.PATHS}}) && { printf '%s\n' "$listed" | grep -E '{{.PATTERN}}' |
           grep -vxF -e "$deleted" || true; }
     cmds:
-      - cmd: "{{.CMD}} {{range .FILES | splitLines}}{{if .}}{{. | shellQuote}} {{end}}{{end}}"
+      - cmd: >-
+          printf '%s\0' {{range .FILES | splitLines}}{{if .}}{{. | shellQuote}} {{end}}{{end}} |
+          xargs -0 -s 65536 {{.CMD}}
         if: "{{if .FILES}}true{{else}}false{{end}}"
 
   _mise-lock:
     internal: true
     deps: [_deps]
     cmds:
-      - "{{.MISE}} npx tsx scripts/check-mise-lock.ts"
+      - "{{.MISE}} npx tsx scripts/check-mise-lock.ts {{.PLATFORMS}}"
 
   _lint:
     internal: true

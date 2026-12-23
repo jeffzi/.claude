@@ -48,7 +48,7 @@ Apply the chosen edits with `Edit`/`Write`, preserving comments and key order.
   | `scripts/check-coverage-fresh.ts` | `scripts/vitest-coverage.ts`    |
   | `tests/coverage-fresh.test.ts`    | `tests/vitest-coverage.test.ts` |
 
-- `.gitignore` and `.npmrc` are line-based and additive: ensure the template's lines exist, and keep
-  project-added lines without surfacing them as drift.
+- `.gitignore`, `.gitattributes` and `.npmrc` are line-based and additive: ensure the template's
+  lines exist, and keep project-added lines without surfacing them as drift.
 - `LICENSE` and the per-developer bootstrap files (`AGENTS.local.md`, `.mcp.json`) are project-owned
   once present — never reconciled.

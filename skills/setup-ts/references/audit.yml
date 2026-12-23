@@ -1,12 +1,26 @@
 name: Security audit
 
+# Pushes and pull requests audit only what ships, so an advisory in a dev tool never blocks a merge;
+# the daily run audits everything. Never make this a required check: a pull request that changes none
+# of the paths starts no run, so it would wait forever.
+
 on:
   push:
     branches: [main]
+    # What can change the audit's result. pull_request reads this same list.
+    paths: &audit-paths
+      - package.json
+      - package-lock.json
+      - .npmrc
+      - mise.toml
+      - mise.lock
+      - .github/actions/setup-mise/**
+      - .github/workflows/audit.yml
   pull_request:
     branches: [main]
+    paths: *audit-paths
   schedule:
-    - cron: "0 6 * * 1"
+    - cron: "0 6 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -28,5 +42,9 @@ jobs:
       - uses: ./.github/actions/setup-mise # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects the $/ form
         with:
           install_args: --locked node
-      - name: Audit dependencies for known vulnerabilities
+      - name: Audit runtime dependencies for known vulnerabilities
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        run: npm audit --omit=dev
+      - name: Audit all dependencies for known vulnerabilities
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npm audit

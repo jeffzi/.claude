@@ -1,7 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, realpathSync, rmSync, statSync, utimesSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, statSync, utimesSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 /** `runVitest` removes or dates this path and `isCoverageCurrent` stats it: they must agree. */
 const COVERAGE_REPORT = join("coverage", "coverage-final.json");
@@ -20,17 +19,18 @@ const ROOT_INPUTS = [
 ];
 
 function isSourceFile(name: string): boolean {
-  return name.endsWith(".ts") && !name.endsWith(".d.ts");
+  return (name.endsWith(".ts") && !name.endsWith(".d.ts")) || name.endsWith(".json");
 }
 
 /**
  * @param dir - Root to walk.
- * @returns `dir`, every directory below it, and every `.ts` source; directories count because
- * deleting or renaming a file only bumps its directory's mtime.
+ * @param isInput - Whether a regular file, given its name, counts as an input.
+ * @returns `dir`, every directory below it, and every regular file `isInput` accepts; directories
+ * count because deleting or renaming a file only bumps its directory's mtime.
  */
-function listInputs(dir: string): string[] {
+function listInputs(dir: string, isInput: (name: string) => boolean): string[] {
   const entries = readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isDirectory() || (entry.isFile() && isSourceFile(entry.name)))
+    .filter((entry) => entry.isDirectory() || (entry.isFile() && isInput(entry.name)))
     .map((entry) => join(entry.parentPath, entry.name));
   return [dir, ...entries];
 }
@@ -38,9 +38,14 @@ function listInputs(dir: string): string[] {
 /**
  * Decide whether `task check` can reuse the coverage report rather than rerun Vitest.
  *
- * The report's inputs are `src/` and `tests/`, with every directory and `.ts` source below them
- * (declaration files excluded), and the {@link ROOT_INPUTS} that exist. A directory counts, so
- * deleting or renaming a file under it makes the report stale too.
+ * The report's inputs are:
+ *
+ * - `src/`, with every directory and every `.ts` and `.json` file below it, declaration files
+ *   excluded.
+ * - `tests/`, with every directory and every file below it, because a test can read any fixture.
+ * - The {@link ROOT_INPUTS} that exist.
+ *
+ * A directory counts, so deleting or renaming a file under it makes the report stale too.
  *
  * @param projectRoot - Directory holding `src/` and `coverage/`.
  * @returns Whether the report exists and no input is newer than it.
@@ -53,8 +58,8 @@ export function isCoverageCurrent(projectRoot: string): boolean {
   }
   const testsDir = join(projectRoot, "tests");
   const inputs = [
-    ...listInputs(join(projectRoot, "src")),
-    ...(existsSync(testsDir) ? listInputs(testsDir) : []),
+    ...listInputs(join(projectRoot, "src"), isSourceFile),
+    ...(existsSync(testsDir) ? listInputs(testsDir, () => true) : []),
     ...ROOT_INPUTS.map((file) => join(projectRoot, file)).filter((path) => existsSync(path)),
   ];
   return inputs.every((path) => statSync(path).mtimeMs <= coverage.mtimeMs);
@@ -108,12 +113,7 @@ function spawnVitest(vitestArgs: readonly string[]): number {
   return result.status ?? 1;
 }
 
-const entry = process.argv[1];
-if (
-  entry !== undefined &&
-  existsSync(entry) &&
-  realpathSync(entry) === fileURLToPath(import.meta.url)
-) {
+if (import.meta.main) {
   const [command, ...args] = process.argv.slice(2);
   switch (command) {
     case "current": {

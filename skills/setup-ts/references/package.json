@@ -16,27 +16,25 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.0",
-    "@commitlint/cli": "^21.2.0",
-    "@commitlint/config-conventional": "^21.2.0",
-    "@types/node": "^26.4.0",
-    "@vitest/coverage-istanbul": "^4.1.0",
-    "cspell": "^10.2.0",
-    "fallow": "^3.21.0",
-    "markdownlint-cli2": "^0.23.0",
-    "oxfmt": "^0.65.0",
-    "oxlint": "^1.80.0",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@types/node": "^26.6.0",
+    "@vitest/coverage-istanbul": "^5.1.0",
+    "cspell": "^10.7.0",
+    "fallow": "^3.54.0",
+    "markdownlint-cli2": "^0.24.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.0",
     "publint": "^0.3.0",
     "smol-toml": "^1.9.0",
     "tsx": "^4.23.0",
     "typescript": "^7.0.0",
-    "vitest": "^4.1.0"
+    "vitest": "^5.1.0"
   },
   "overrides": {
     "markdownlint-cli2": {
-      "js-yaml": "^5.2.2",
-      "katex": "^0.19.1",
-      "re2js": "^2.8.8"
+      "katex": "^0.19.1"
     }
   },
   "engines": {

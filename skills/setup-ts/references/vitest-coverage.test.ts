@@ -98,7 +98,9 @@ describe("isCoverageCurrent", () => {
   describe("when an input is newer than the coverage report", () => {
     it.each([
       "src/entity/spawn.ts",
+      "src/items.json",
       "tests/entity/spawn.test.ts",
+      "tests/fixtures/level.txt",
       "vitest.config.ts",
       "package.json",
       "package-lock.json",
@@ -120,7 +122,7 @@ describe("isCoverageCurrent", () => {
     });
   });
 
-  describe("when only files that are not TypeScript sources are newer", () => {
+  describe("when only files under src/ that are not inputs are newer", () => {
     it.each(["src/notes.md", "src/types.d.ts"])("ignores %s", (ignored) => {
       const dir = createProject({ "src/world.ts": OLDER, [ignored]: NEWER }, COVERAGE_MTIME);
 

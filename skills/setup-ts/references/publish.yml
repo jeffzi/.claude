@@ -14,8 +14,10 @@ jobs:
   # The same matrix pull requests run — no hand-copied subset that drifts.
   ci:
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects the $/ form
+    # A scope ci.yml's jobs request and this block lacks fails the run at startup.
     permissions:
       contents: read
+      pull-requests: read # ci.yml's paths filter requests it
 
   build:
     name: Build and verify package
@@ -46,7 +48,7 @@ jobs:
         run: |
           task build
           npm pack
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package
           path: "*.tgz"
@@ -67,13 +69,10 @@ jobs:
     steps:
       - name: Setup Node.js
         # zizmor: ignore[cache-poisoning] -- setup-node does not cache unless cache: is set
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "lts/*"
-      - name: Update npm (trusted publishing needs >= 11.5.1; lts/* may ship older)
-        # zizmor: ignore[adhoc-packages] -- upgrading the npm CLI itself, not a project dependency
-        run: npm install -g npm@latest
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+          node-version: "lts/*" # bundles npm 11.5.1 or newer, which trusted publishing needs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: package
       # Publishes over OIDC and attaches provenance attestations by default.
