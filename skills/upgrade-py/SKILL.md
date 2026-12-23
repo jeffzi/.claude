@@ -68,9 +68,10 @@ source, bumped by `prek autoupdate` (step 5).
 4. Run `uv sync --all-groups --all-extras` again to ensure the updated constraints work (skip if no
    changes were made)
 
-5. Run `uv run prek autoupdate` to upgrade the remote prek hook revs (markdownlint, cspell,
-   actionlint, zizmor, ...). Dual-use tools (ruff, pyrefly, prek) are local hooks with no rev —
-   their versions already moved via steps 1 and 3, so there is nothing to sync here.
+5. Run `uv run prek autoupdate --cooldown-days 3` to upgrade the remote prek hook revs
+   (markdownlint, cspell, actionlint, zizmor, ...). Dual-use tools (ruff, pyrefly, prek) are local
+   hooks with no rev — their versions already moved via steps 1 and 3, so there is nothing to sync
+   here.
 
 6. Run `uv run prek run -a` and fix any issues (run again if files were modified)
 

@@ -6,7 +6,7 @@ updates:
       interval: weekly
       day: monday
     cooldown:
-      default-days: 7
+      default-days: 3 # zizmor: ignore[dependabot-cooldown] -- 3 days everywhere, as uv and prek
   # Security updates only — version bumps are handled by update-tools.yml
   - package-ecosystem: uv
     directory: /

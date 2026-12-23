@@ -31,7 +31,7 @@ jobs:
       - uses: ./.github/actions/setup-dprint # zizmor: ignore[self-repository] — actionlint rejects $/
       - name: Bump hook revs and dprint plugins
         run: |
-          uv run prek autoupdate
+          uv run prek autoupdate --cooldown-days 3
           dprint config update
       - name: Auto-fix and verify
         run: uv run prek run -a || uv run prek run -a --show-diff-on-failure
