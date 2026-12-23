@@ -1,7 +1,8 @@
 # Triage — Queues, Ranking, and Adjudication
 
 Step 4's triage contract. One orchestrator pass over every lens's output; filtering happens here and
-only here — reviewers report everything.
+only here — reviewers report everything. A finding that leaves the fix queue goes to the **settle
+queue**, which step 6 investigates; nothing goes from here straight to the user.
 
 ## Queues
 
@@ -11,8 +12,8 @@ only here — reviewers report everything.
 - Every batch of a lens numbers its findings from 1, so `Finding 3` is ambiguous across batches. Key
   each finding by lens, batch, and number from collection onward — adjudication, fix dispatch, and
   the report all refer to it by that key.
-- Keep a per-agent tally (found / fixed / report-only) as you go; the report's Review Agents table
-  is built from it.
+- Keep a per-agent tally (found / fixed / left open) as you go; the report's Review Agents table is
+  built from it.
 - Discard `false-positive` findings (list below).
 - **Confirmed deletions are adjudicated.** Before the partition, a `confirmed` finding whose fix
   deletes a test, a parametrized row or an assertion becomes `unconfirmed`. A reviewer's "nothing
@@ -21,14 +22,13 @@ only here — reviewers report everything.
 - **One finding per violation.** Before the partition: `vet-test` and `vet-test-merit` both see a
   row that repeats a sibling's path. Two findings with the same location and the same fix become
   one, keeping the higher verdict and Impact.
-- Partition: `confirmed` → fix queue; `suspected` → report-only queue; `unconfirmed` → adjudication.
-- **Behavior changes are report-only at any verdict.** A finding whose fix text alters a string a
-  user sees, a public signature, a return value, an exit code, or the set of exceptions that escape
-  — or whose edit targets include both a code file and a test file — leaves the fix queue for the
-  report-only queue, `Reason Not Fixed: behavior change — not auto-fixed`. Preflight fixes what a
-  cleanup or a rule settles; a change a user can observe is the user's commit. `bug-scanner`
-  findings are exempt: a bug fix changes behavior by definition, and the mender receives them as
-  `Behavior: may-change`.
+- Partition: `confirmed` → fix queue; `suspected` → settle queue; `unconfirmed` → adjudication.
+- **Behavior changes are not step 4's to fix, at any verdict.** A finding whose fix text alters a
+  string a user sees, a public signature, a return value, an exit code, or the set of exceptions
+  that escape — or whose edit targets include both a code file and a test file — leaves the fix
+  queue for the settle queue, marked `behavior change`. A `code-mender` cannot check what relies on
+  the behavior; step 6 does, and fixes it when nothing does. `bug-scanner` findings are exempt: a
+  bug fix changes behavior by definition, and the mender receives them as `Behavior: may-change`.
 
 **False positives (`false-positive`, discard):**
 
@@ -75,9 +75,10 @@ re-derives evidence from the files, unrestricted by the step 1 target list. Rout
   finding's original Impact tag. Promotion rides the existing fix round — adjudication never adds
   one.
 - `Refuted` → discard, tallied as an adjudicated false positive.
-- Otherwise → report-only; its `Reason Not Fixed` cell says "adjudicated: unsubstantiated".
+- Otherwise → settle queue, marked `adjudicated: unsubstantiated`.
 
-`suspected` findings are never adjudicated — nothing nameable to verify. They stay report-only.
+`suspected` findings are never adjudicated — nothing nameable to verify. They go to the settle
+queue.
 
 ## Mistakes
 
@@ -88,4 +89,4 @@ re-derives evidence from the files, unrestricted by the step 1 target list. Rout
 - ❌ Checking the empty-fix-queue before adjudication → the check runs after; a promoted finding can
   populate an empty queue
 - ❌ Fixing a `confirmed` finding whose fix rewords a message or widens an `except` → the verdict is
-  confidence, not license; from every lens but `bug-scanner` a behavior change is report-only
+  confidence, not license; from every lens but `bug-scanner` a behavior change waits for step 6

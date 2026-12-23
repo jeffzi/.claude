@@ -2,8 +2,8 @@
 name: preflight
 description: >
   Gated pre-commit review pipeline: entry gate, parallel review lenses, one verified fix pass,
-  exit gate.
-argument-hint: Optional path or commit ref (defaults to the whole branch since it left origin's trunk, or changes since last push on the trunk)
+  investigation of every leftover finding, exit gate.
+argument-hint: Optional path, commit ref, or the checked-out branch's name (defaults to the whole branch since it left origin's trunk, or changes since last push on the trunk)
 disable-model-invocation: true
 # Slash-only (disable-model-invocation), so both declarations are live:
 model: opus # orchestrates a multi-agent pipeline with snapshot/restore decisions
@@ -15,13 +15,14 @@ effort: high # gate verdicts and restore decisions must not be shortcut
 Automated pre-commit review: a gated pipeline with one verified fix pass. Not a loop — there are no
 iterations, no ledger, no cross-round dedup.
 
-**Core principle:** High precision over high recall. Of the findings the review agents return, only
-`confirmed` findings (including adjudication-promoted ones) are auto-fixed; the rest are reported,
-not applied.
+**Core principle:** High precision over high recall. Step 4 fixes only `confirmed` findings
+(including adjudication-promoted ones). Every other finding is a leftover: step 6 investigates it,
+then drops it, fixes it, or leaves it open with the reason the user has to decide. No leftover
+reaches the user uninvestigated.
 
 **Invariant:** Never leave the tree worse than it was found. Every edit round is preceded by a
 snapshot and followed by a gate. On a red gate the snapshot guarantees recovery — and its scope is
-the user's choice (full, partial, or none; steps 4–5), never a silent loss of good fixes. The
+the user's choice (full, partial, or none; steps 4–6), never a silent loss of good fixes. The
 snapshot is recovery, the gate is detection — neither substitutes for the other.
 
 **Scripts:** the mechanical steps run through two helpers in this skill's `scripts/` directory,
@@ -67,23 +68,23 @@ fi
 **Announce at start:** "✈️ Preflight check initiated for [files/path]..."
 
 **Status budget:** After the start announcement, at most ONE short status line per step transition —
-fixed shape, `Step 3/7: review lenses dispatched.` — and nothing else until Step 7's Summary Report.
+fixed shape, `Step 3/8: review lenses dispatched.` — and nothing else until Step 8's Summary Report.
 Never findings, issue counts, gate verdicts, or any results content: those exist only in the report
-— and the transition lines themselves carry none of it: `Step 4/7: menders dispatched.` is complete;
+— and the transition lines themselves carry none of it: `Step 4/8: menders dispatched.` is complete;
 never append what was found, promoted, scored, or adjudicated. A task notification or wakeup is NOT
 a demand for output — on a wakeup with nothing new to transition to, end the turn with no text at
-all; the empty turn IS the correct output, not a failure to respond. `Step N/7 in progress.` exists
+all; the empty turn IS the correct output, not a failure to respond. `Step N/8 in progress.` exists
 solely as the reply to the harness's literal "no visible output" auto-continuation message; emitting
 it on an ordinary wakeup is a budget violation. About to write a second sentence anywhere? That's
 the signal to keep working instead.
 
 ## Execution Sequence
 
-**Execute steps 1-7 in order. Only stop after step 7.**
+**Execute steps 1-8 in order. Only stop after step 8.**
 
 ### Task Management (MANDATORY)
 
-**At the very start**, use the **TaskCreate** tool to create ALL 7 tasks:
+**At the very start**, use the **TaskCreate** tool to create ALL 8 tasks:
 
 | # | Task subject                       | activeForm                   |
 | - | ---------------------------------- | ---------------------------- |
@@ -92,21 +93,22 @@ the signal to keep working instead.
 | 3 | Review: all lenses, one pass       | Reviewing                    |
 | 4 | Triage and fix                     | Triaging and fixing          |
 | 5 | Post-fix scan and fix verification | Checking applied fixes       |
-| 6 | Exit gate: full suite              | Running exit gate            |
-| 7 | Generate summary report            | Generating summary           |
+| 6 | Settle leftovers                   | Investigating leftovers      |
+| 7 | Exit gate: full suite              | Running exit gate            |
+| 8 | Generate summary report            | Generating summary           |
 
 **As you work**, use the **TaskUpdate** tool: `in_progress` when starting a step, `completed` when
 finishing it.
 
 ⚠️ **HARD RULE: You cannot stop while ANY task is incomplete.** A hard stop (red gate) does not
 suspend this rule — it jumps the pipeline: mark the skipped tasks `completed` (nothing remains to do
-on them), run task 7, and report the stop status.
+on them), run task 8, and report the stop status.
 
 ---
 
 ### Step 1: Setup
 
-- [ ] Disambiguate argument (commit range vs commit ref vs path — see rules below)
+- [ ] Disambiguate argument (commit range vs branch vs commit ref vs path — see rules below)
 - [ ] Get target files (path arg or git diff)
 - [ ] Bucket each target file using the **Language Dispatch for test-\* and code-\*** table in
       `rules/skill-loading.md` (already in session context). For each file, look up its extension:
@@ -129,7 +131,13 @@ on them), run task 7, and report the stop status.
 **Argument disambiguation:** if an argument is given:
 
 1. If it contains `..` or `...` → commit range immediately (skip `git rev-parse`)
-2. Otherwise try `git rev-parse --verify <arg> 2>/dev/null`. If it succeeds → single commit-ref
+2. If `git show-ref --verify --quiet refs/heads/<arg>` or `git show-ref --verify --quiet
+   refs/remotes/origin/<arg>` succeeds → the argument names a branch, never one commit. It is the
+   checked-out branch (`git branch --show-current`) → no-argument mode: the whole branch plus
+   uncommitted work. It is another branch → stop: the lenses, gates and fixes all use the
+   checked-out tree. Report "`<arg>` is not checked out; switch to it and run `/preflight`", and
+   never switch branches yourself.
+3. Otherwise try `git rev-parse --verify <arg> 2>/dev/null`. If it succeeds → single commit-ref
    mode. If it fails → path mode.
 
 | Source                         | Method                                                                        |
@@ -158,16 +166,16 @@ would abort the snapshot. Commit-ref and range modes take the same flag.
 If no target files are found (empty diff and no path argument), report "No changes detected" and
 stop.
 
-**Gate commands** — resolve both halves and record them for steps 2, 4, 5, and 6:
+**Gate commands** — resolve both halves and record them for steps 2, 4, 5, 6, and 7:
 
 - **Checkers** (linter + typechecker): look in `package.json` scripts (`lint`, `typecheck`,
   `check`), `lefthook.yml` (TypeScript projects), `.pre-commit-config.yaml` → `prek run --files
   <targets>` (never assume the `pre-commit` command exists), `Makefile`/`justfile` targets,
   `pyproject.toml` tool config (ruff, mypy).
 - **Tests**: the project's test runner (`package.json` test script, pytest, busted, `swift test`,
-  …). Intermediate gates (steps 2, 4, 5) may scope the test run to the target files where the runner
-  supports file arguments; the exit gate (step 6) never scopes. Scope is decided here, once, before
-  any gate runs — a red gate is never answered by re-running narrower.
+  …). Intermediate gates (steps 2, 4, 5, 6) may scope the test run to the target files where the
+  runner supports file arguments; the exit gate (step 7) never scopes. Scope is decided here, once,
+  before any gate runs — a red gate is never answered by re-running narrower.
 - A project with no test suite gates on checkers alone; a project with no checkers gates on tests
   alone. Either absence is stated in the report — never silently treated as green-by-default on both
   halves. Neither half existing → skip gates, report "no gate commands found", review-only run.
@@ -190,7 +198,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/gate.ts <scratchpad> entry "<checker command>" 
 
 Pass `""` for an absent half — the script reports it as SKIPPED and gates on the other alone.
 
-- **Red (either half fails):** report status 🚫 **BLOCKED** with the failing output, jump to step 7.
+- **Red (either half fails):** report status 🚫 **BLOCKED** with the failing output, jump to step 8.
   No review happens on a broken tree — reviewing it wastes the fan-out; editing it makes it worse.
   No severity judgment: a failure that looks trivial, stale, or obviously caused by the user's own
   diff is still red — that judgment belongs to the user, after BLOCKED is reported.
@@ -301,7 +309,7 @@ Errored, or `completed` with empty or unusable output → stop and surface it
 **Triage** — one orchestrator pass over every lens's output. Read `references/triage.md` now and
 follow it exactly: discard `false-positive` findings (its list), send `confirmed` deletions of a
 test, row or assertion to adjudication, merge duplicate findings, partition on verdict (`confirmed`
-→ fix queue, `suspected` → report-only, `unconfirmed` → adjudication), rank Impact tags against its
+→ fix queue, `suspected` → settle queue, `unconfirmed` → adjudication), rank Impact tags against its
 per-lens enum table, adjudicate all `unconfirmed` findings through one `claim-reviewer` dispatch,
 and keep the per-agent tally it defines.
 
@@ -318,10 +326,10 @@ node ${CLAUDE_SKILL_DIR}/scripts/snapshot.ts save <scratchpad>/preflight-snap-1 
 never per finding — concurrent menders sharing a file race each other, and `code-mender` takes a
 list by contract. A finding's edit targets are the files its Location line and fix text name.
 
-**Cross-bucket findings are not fixed.** A finding whose edit targets include both a code file and a
-test file leaves the fix queue for Issues Reported, `Reason Not Fixed: cross-bucket fix — behavior
-change`. A cleanup that needs a test to move changed behavior; grouping never welds a code file to a
-test file. A test finding naming `conftest.py` and two test files is one bucket.
+**Cross-bucket findings are not fixed here.** A finding whose edit targets include both a code file
+and a test file leaves the fix queue for the settle queue (`cross-bucket fix`). A cleanup that needs
+a test to move changed behavior; grouping never welds a code file to a test file. A test finding
+naming `conftest.py` and two test files is one bucket.
 
 **Group together** (one mender): findings sharing any edit-target file, merged transitively — a
 shared-helper extraction naming three files welds all three, plus every other finding on any of
@@ -353,9 +361,9 @@ decoration. Two lines disqualify a fix: a Behavior note on a `preserve` finding 
 Fixed Issues, and a Fixed Issue naming a test file for a finding whose Location was a code file.
 Either means the mender broke contract: restore that group's files from the snapshot (`node
 ${CLAUDE_SKILL_DIR}/scripts/snapshot.ts restore <scratchpad>/preflight-snap-1 --only <group files>
---edited <edited files>`), drop them from the edited set, and move the group's findings to Issues
-Reported (`mender reported behavior change` / `mender edited a test for a code finding`). A fix the
-mender skipped with reason `behavior change` moves its finding to Issues Reported with that reason.
+--edited <edited files>`), drop them from the edited set, and move the group's findings to the
+settle queue (`mender reported behavior change` / `mender edited a test for a code finding`). A fix
+the mender skipped moves its finding to the settle queue with the mender's reason.
 
 **Gate** — `node ${CLAUDE_SKILL_DIR}/scripts/gate.ts <scratchpad> fix "<checker command>" "<test
 command>"`.
@@ -398,27 +406,37 @@ fan-out for, so this is `bug-scanner` only.
    scan-driven fix rounds.
 4. **Scan the corrective edits** — dispatch `bug-scanner` once more, scoped to the files the
    corrective menders touched, with a fresh diff, batched by step 3's rule. Its findings — at any
-   verdict — are report-only by the round cap: they join the Post-Fix Bugs (unresolved) table, never
-   a fix queue. No snapshot or gate follows; a scan that cannot trigger edits needs neither. This is
-   not a third round — the cap counts edit rounds, and a read-only scan edits nothing. Without it,
-   the corrective menders' code would be the only code in the pipeline no reviewer ever reads.
+   verdict — go to the settle queue, never to another corrective round. No snapshot or gate follows;
+   a scan that cannot trigger edits needs neither. This is not a third round — the cap counts edit
+   rounds, and a read-only scan edits nothing. Without it, the corrective menders' code would be the
+   only code in the pipeline no reviewer ever reads.
 
-Anything found after the corrective round is a report, not another iteration — including bugs you
-notice yourself while reading a mender's report. The cap counts edit rounds, not who spotted the
-issue, and a round done "properly" with snapshot and gate is still a third round. Below-`confirmed`
-findings join the report-only queue.
+Anything found after the corrective round goes to the settle queue, not to another corrective round
+— including bugs you notice yourself while reading a mender's report. Below-`confirmed` findings go
+there too.
 
 **Verify the fix claims** — every mender report asserts issues were resolved; the gates only proved
 nothing broke, and the scans only hunted new bugs. Read `references/verification.md` now and follow
 it exactly: one `claim-reviewer` dispatch covering every qualifying applied fix from both rounds,
-verdict routing into Verification Findings and Issues Reported, and the tally adjustment.
-Verification is report-only — it never triggers a re-fix.
+routing of failed claims into the settle queue, and the tally adjustment.
 
 → **TaskUpdate** task 5 to `completed`. **TaskUpdate** task 6 to `in_progress`.
 
 ---
 
-### Step 6: Exit Gate
+### Step 6: Settle Leftovers
+
+The settle queue holds everything steps 4 and 5 did not fix: behavior changes, cross-bucket fixes,
+`suspected` and unsubstantiated findings, mender skips, failed fix claims, post-corrective bugs.
+Read `references/settle.md` now and follow it exactly: investigate every item read-only, drop the
+false ones, fix the ones nothing relies on in one round with its own snapshot and gate, and keep the
+rest as open items. Empty queue → skip to step 7.
+
+→ **TaskUpdate** task 6 to `completed`. **TaskUpdate** task 7 to `in_progress`.
+
+---
+
+### Step 7: Exit Gate
 
 Run the **full suite, whole project** — checkers and tests, never scoped to the target files. This
 catches breakage in callers outside the diff.
@@ -428,22 +446,22 @@ node ${CLAUDE_SKILL_DIR}/scripts/gate.ts <scratchpad> exit "<checker command>" "
 ```
 
 - **Red:** report status 🚫 **GROUNDED** with the failing output and the list of files preflight
-  changed (the fixes remain in the tree — say so explicitly), jump to step 7. A failure that looks
+  changed (the fixes remain in the tree — say so explicitly), jump to step 8. A failure that looks
   environmental, pre-existing, or unrelated to the diff is still red — never downgrade GROUNDED
   based on your own read of relatedness.
 - **Green:** proceed.
 
-→ **TaskUpdate** task 6 to `completed`. **TaskUpdate** task 7 to `in_progress`.
+→ **TaskUpdate** task 7 to `completed`. **TaskUpdate** task 8 to `in_progress`.
 
 ---
 
-### Step 7: Summary Report
+### Step 8: Summary Report
 
 Generate the final report. This is your first results output since the start announcement — the step
 transition lines carried none. Read `references/report.md` now and follow it exactly: the status
 vocabulary and the full template. Omit empty sections.
 
-→ **TaskUpdate** task 7 to `completed`. **All tasks must now show as completed.**
+→ **TaskUpdate** task 8 to `completed`. **All tasks must now show as completed.**
 
 ---
 
