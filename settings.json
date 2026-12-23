@@ -46,8 +46,6 @@
       "Bash(swiftformat *)",
       "Bash(swiftlint *)",
       "Bash(~/.claude/scripts/fix-ci-push.sh *)",
-      "Bash(ils push)",
-      "Bash(ils push --wait)",
       "Bash(ils branch *)",
       "Bash(ils status)"
     ],
@@ -76,7 +74,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "fable",
+  "model": "claude-opus-5-6",
   "disableBundledSkills": true,
   "hooks": {
     "PreToolUse": [
@@ -148,11 +146,12 @@
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": false,
     "swift-lsp@claude-plugins-official": true,
     "clangd-lsp@claude-plugins-official": true,
     "skill-creator@claude-plugins-official": true,
-    "gopls-lsp@claude-plugins-official": true
+    "gopls-lsp@claude-plugins-official": true,
+    "typescript-native-lsp@typescript-native-lsp": true
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
@@ -160,34 +159,22 @@
         "source": "github",
         "repo": "anthropics/claude-plugins-official"
       }
+    },
+    "typescript-native-lsp": {
+      "source": {
+        "source": "github",
+        "repo": "rubberduck-studio/typescript-native-lsp"
+      }
     }
   },
   "outputStyle": "Terse",
   "feedbackDrafts": "off",
   "effortLevel": "medium",
   "modelSettings": {
-    "fable": {
-      "effortLevel": "high"
-    },
-    "opus": {
+    "claude-sonnet-5-6": {
       "effortLevel": "medium"
     },
-    "sonnet": {
-      "effortLevel": "medium"
-    },
-    "claude-opus-4-6": {
-      "effortLevel": "high"
-    },
-    "claude-fable-5-1": {
-      "effortLevel": "medium"
-    },
-    "claude-opus-5": {
-      "effortLevel": "high"
-    },
-    "claude-opus-5-5": {
-      "effortLevel": "high"
-    },
-    "claude-sonnet-5-5": {
+    "claude-opus-5-6": {
       "effortLevel": "medium"
     },
     "claude-fable-5-2": {
@@ -203,38 +190,5 @@
   "autoCompactEnabled": true,
   "autoContinueAtUsageLimit": true,
   "agentPushNotifEnabled": true,
-  "skipAutoPermissionPrompt": true,
-  "autoMode": {
-    "soft_deny": [
-      "$defaults",
-      "Bash(uv run *:*prod*)",
-      "Terraform apply/destroy within infrastructure/terraform/ (acm.tf, alb.tf, cognito.tf, security_groups.tf, vpc.tf, waf.tf) — protected IaC scope"
-    ],
-    "environment": [
-      "### Org-wide",
-      "**Organization**: None configured",
-      "**Cloud provider(s)**: None configured",
-      "**Repository visibility**: PUBLIC (jeffzi/gymrat, confirmed via gh) — any push there is publishing; only this repo's own work belongs there, no confidential or sensitive material",
-      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
-      "**Secrets management**: None configured",
-      "**Default / protected branches**: main (default branch, confirmed via gh); protected (gh reports `main` as a protected branch; no rulesets listed)",
-      "**CI/CD deploy targets**: None configured",
-      "**Network posture**: None configured",
-      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine or CI runner with open internet",
-      "**Source control**: The trusted repo (jeffzi/gymrat via origin remote github.com:jeffzi/gymrat.git) and its remote(s) only — no additional orgs configured",
-      "**Trusted internal domains**: None configured",
-      "**Trusted cloud buckets**: None configured",
-      "**Key internal services**: None configured",
-      "**Internal package registry**: None configured",
-      "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar. Repo has .gitignore patterns for `.env`, `.envrc` — treat matching files as sensitive",
-      "**Data retention / declassification**: None configured",
-      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment",
-      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
-      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
-      "### User-specific",
-      "**Primary use of Claude Code**: software development (Python CLI — statistical benchmark comparison tool)",
-      "**Trusted repo**: /Users/jeffzi/Projects/personal/gymrat-py (working directory), remote origin at github.com:jeffzi/gymrat.git — PUBLIC; only this repo's own work belongs there, confidential/sensitive material never, and content ported from outside this repo is not its own work",
-      "**Org-specific CLIs**: None configured"
-    ]
-  }
+  "skipAutoPermissionPrompt": true
 }
