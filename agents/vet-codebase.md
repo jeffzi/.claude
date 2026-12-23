@@ -6,7 +6,8 @@ description: >
   or validating the same input in divergent styles, overflow modules (utils2, helpers_extra), or
   code reading env/HTTP/DB directly past an established wrapper ("why do we have three slugify
   implementations?"). Spans the entire tree where per-file review batches cannot see across. Not
-  for single-file idiom review — use vet-code. Not for dead code — use simplification-scanner.
+  for single-file idiom review — use vet-code. Not for dead code — use simplification-scanner. Not
+  for verdicts on where code lives or whether a directory is justified — use organize-code.
   Read-only — reports findings, never edits.
 model: opus
 effort: high

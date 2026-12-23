@@ -13,6 +13,7 @@ dependencies = []
 dev = [
   "diff-cover>=10.5,<11",
   "hypothesis>=6.165,<7",
+  "import-linter>=2.17,<3",
   "prek>=0.5,<0.6",
   "pymaxlines>=0.7,<0.8",
   "pyrefly>=1.2,<2",
@@ -30,7 +31,7 @@ build-backend = "uv_build"
 
 [tool.uv]
 required-version = ">=0.11.31"
-exclude-newer = "7 days"
+exclude-newer = "3 days"
 preview-features = ["malware-check"]
 
 [tool.uv.audit]

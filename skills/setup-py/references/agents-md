@@ -48,14 +48,18 @@ The cap marks a file that holds more than one concern; it is not a budget. These
 code lives. A reason that is not written here does not move code: apply the rules as written and
 report the reason in one line.
 
-A module's **importers** are the project modules that import it in any form: at module level, inside
-a function, or under `TYPE_CHECKING`. Tests, `__main__.py` and `__init__.py` are not importers. To
-**fold** a module is to move all of it into another module and delete the file.
+A module's **importers** are the project modules that import it in any form: absolutely or
+relatively, at module level, inside a function, or under `if TYPE_CHECKING:`, a parenthesized
+multi-line `from … import (…)` included. `from pkg import name` imports the submodule `pkg/name.py`
+when one exists, else `pkg/__init__.py`. Imports inside comments and docstrings do not count. Tests
+(`test_*.py`, `*_test.py`, `conftest.py`, files under `tests/`), `__main__.py` and `__init__.py` are
+not importers. Rule 7 counts every import, an entry file's and a registrar's included. To **fold** a
+module is to move all of it into another module and delete the file.
 
 **Registration is not use.** A module that only registers another (a command, a handler, a plugin)
-and never calls it is neither its user nor its home, and does not count among its importers. A
-module that nothing but its registrar imports is a module of its own at any size; one that other
-modules also import is placed by those importers alone.
+and never calls it is neither its user nor its home, and does not count among its importers for
+rules 1-3. A module that nothing but its registrar imports is a module of its own at any size; one
+that other modules also import is placed by those importers alone.
 
 The **generic-helpers module**, `utils.py`, holds code that passes this admission test: it names no
 project type, imports the standard library only, and would make sense pasted unchanged into an
@@ -76,32 +80,81 @@ unrelated repository.
      own, named for what it does, whatever its size.
 3. **A module that has a home folds into it.** A module with one importer folds into that importer.
    A shared module that passes the admission test folds into the generic-helpers module. Any other
-   shared module whose importers satisfy the second test in rule 2 folds into that home. A module
-   nothing in the project imports (a console-script target, a `python -m` target) stands.
-4. **Only size blocks a fold**: the target would exceed the cap, summing the code lines of every
-   file that goes into it.
+   shared module whose importers satisfy the second test in rule 2 folds into that home when the
+   home uses every name the others import from it. Otherwise the names the home does not use are
+   placed first, by rules 1 and 2 and the modules that use them. Names whose move rule 4 blocks
+   stay, and the module stands with everything they call; what is left when they move is placed
+   again by this rule. A module nothing in the project imports (a console-script target, a `python
+   -m` target) stands.
+4. **Only these block a fold**, and each can be checked:
+   - **Size.** The target would exceed the cap, summing the code lines of every file that goes in.
+   - **Generated.** The module is generated.
 
    None of these block a fold: "it is a distinct concern", "it is pure logic", "it is easier to test
-   alone", "it is one of several alike", "reusable later", "keeps the importer small", "matches the
-   existing small modules". Small modules already in the tree are debt, not precedent: report one
-   that has a home and no block, and fold it when asked.
+   alone", "a reviewer asked to keep it apart", "it is one of several alike", "reusable later",
+   "keeps the importer small", "matches the existing small modules". Small modules already in the
+   tree are debt, not precedent: report one that has a home and no block, and fold it when asked.
 5. **Never pool.** Merging two modules when neither imports the other is pooling, whatever the file
-   count gained. A module's name says what everything in it does; a name that fits only because it
-   is wide (`helpers`, `common`, `shared`, `core`, `misc`) marks a pool. The generic-helpers module
-   is the one exemption from both sentences: the admission test, not its name, decides what belongs
-   in it, and it obeys the cap like any file.
+   count gained. A module's name says what everything in it does. A name that fits only because it
+   is wide (`helpers`, `util`, `common`, `shared`, `core`, `misc`, `support`) marks a pool, and so
+   does a name for the kind of declaration inside (`types`, `errors`, `constants`, `interfaces`,
+   `models`): a declaration lives with the code it belongs to, under rules 1 and 2. The
+   generic-helpers module is the one exemption: the admission test, not its name, decides what
+   belongs in it, and it obeys the cap like any file. A pool already in the tree is debt: add
+   nothing to it, and report it.
 6. **At the cap, move one whole concern**: the code least tied to the rest that changes together for
    one reason. The code just added is never the concern that moves. It goes to a new module named
    for what it does, or to an existing module you have read that already owns that concern. The file
-   must land under the cap; if it does not, pick a different, larger concern. Never move just enough
-   to pass, never top up the move with unrelated code, and never compress code to fit. The module
+   must land under the cap; if it does not, pick a larger concern, and when no single concern is
+   large enough, move a second whole concern as well, to a module of its own. Never move just enough
+   to pass, never top up the move with unrelated code, and never compress code to fit. A module
    carved out stands for as long as folding it back would exceed the cap.
-7. **A package is a directory of modules that each stand under these rules.** Its `__init__.py`
-   holds no code beyond a docstring, except the top-level package's, which may re-export its public
-   API. When folding leaves a package with one module, the package becomes that module.
+7. **A package is a group of modules that each stand under these rules.** Its `__init__.py` holds no
+   code beyond a docstring, except the top-level package's. When folding leaves a package with one
+   module, the package becomes that module (`app/cli/run.py` becomes `app/cli.py`). A package holds
+   one of two groups, judged from the imports before any file moves:
+   - **First kind:** modules that import one another more often than they import the rest of the
+     project, and at least one of which only the others import. Leave out of the count every import
+     of a module that two or more directories other than this one import. Such a module is a member
+     only when no module that stays in its current directory imports it.
+   - **Second kind:** modules that one consumer imports and nothing outside the group imports. The
+     consumer is a module, an entry file or a registrar included, or a directory with everything
+     under it, and it may sit inside the group. A module a second consumer also imports stays out.
+
+   A package of the second kind comes with an import-linter `protected` contract (below) that lets
+   only the consumer import it, or, when the consumer sits inside, only the consumer's importers. A
+   boundary rule, a name prefix, a kind of code (checks, commands, helpers), or a property most
+   modules share is never the reason for a package. Moving modules into a package merges none of
+   them, so rule 5 does not apply to it.
+
+   A group that qualifies gets its package. None of these block it: the import paths it changes, the
+   tests it moves, the contract it needs, the size of the diff, or the layout around it, flat or
+   not. The existing layout is debt, not precedent. A module in a first-kind group and a second-kind
+   group goes to the first-kind group; the second-kind group keeps the rest and still gets its
+   package when what it keeps qualifies, judged as if those modules sat in their own package.
 8. **One import path per name.** Import a name from the module that defines it. Only the top-level
    `__init__.py` re-exports, and only its public API; no project module imports from it. Every other
    module's `__all__` lists only names it defines.
+9. **Tests follow the code.** When code moves, its tests move to the test file of its new home in
+   the same change.
+
+**The import-linter contract.** A `protected` contract in `pyproject.toml` carries a second-kind
+package's rule:
+
+```toml
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Only the CLI imports the commands"
+type = "protected"
+protected_modules = ["app.commands"]
+allowed_importers = ["app.cli"]
+```
+
+`as_packages` defaults to true: the protected package's own modules may import one another, and the
+allowed importer's submodules count as allowed. When the consumer sits inside the package, list the
+consumer's importers in `allowed_importers`.
 
 ## Docstrings
 

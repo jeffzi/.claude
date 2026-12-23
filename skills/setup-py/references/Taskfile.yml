@@ -5,6 +5,7 @@ vars:
     - .coverage
     - .coverage.*
     - .hypothesis
+    - .import_linter_cache
     - .pytest_cache
     - .ruff_cache
     - .venv

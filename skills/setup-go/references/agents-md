@@ -109,7 +109,31 @@ other files also use is placed by those users alone. The same holds between pack
    no single concern is large enough, move a second whole concern as well, to a file of its own.
    Never move just enough to pass, never top up the move with unrelated code, and never compress
    code to fit. A file carved out stands for as long as folding it back would exceed the cap.
-7. **Tests follow the code.** The tests of `x.go` live in `x_test.go`. When code moves, its tests
+7. **A package in a group of the first kind stands whatever its user count**; any other package is
+   placed by rule 3. A group is judged from the imports before any file moves, counting every
+   import, `main`'s and a registrar's included:
+   - **First kind:** packages that import one another more often than they import the rest of the
+     project, and at least one of which only the others import. Leave out of the count every import
+     of a package that two or more directories other than this one import. Such a package is a
+     member only when no package that stays in its current directory imports it.
+   - **Second kind:** packages that one consumer imports and nothing outside the group imports. The
+     consumer is a package, `main` or a registrar included, or a directory with everything under it,
+     and it may sit inside the group. A package a second consumer also imports stays out. A package
+     of this group that rule 3 leaves standing lives at `<consumer>/internal/`, where the compiler
+     lets only code rooted at the parent of `internal/` import it; when the consumer sits inside the
+     group, under the consumer's importers' `internal/`.
+
+   A boundary, a name prefix, a kind of code (checks, commands, helpers), or a property most
+   packages share is never the reason for a group, and a group never gets a directory of its own
+   outside `cmd/` and `internal/`. Moving packages under a directory merges none of them, so rule 5
+   does not apply to it. None of these block a move under `internal/`: the import paths it changes,
+   the tests it moves, the size of the diff, or the layout around it. The existing layout is debt,
+   not precedent. A package in a first-kind group and a second-kind group goes to the first-kind
+   group.
+8. **One import path per name.** Import a name from the package that declares it. A package never
+   forwards another package's name to re-export it (`type X = other.X`, a variable holding another
+   package's function).
+9. **Tests follow the code.** The tests of `x.go` live in `x_test.go`. When code moves, its tests
    move to the test file of its new home in the same change. A `_test.go` file has its own cap, and
    rules 5 and 6 apply to it unchanged.
 

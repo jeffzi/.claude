@@ -65,6 +65,20 @@ repos:
         pass_filenames: false
         require_serial: true
 
+  # Import boundaries: a project's import-linter contracts (none yet → nothing to check)
+  - repo: local
+    hooks:
+      - id: lint-imports
+        name: lint-imports
+        entry: >-
+          sh -c 'out=$(uv run lint-imports 2>&1) && exit 0;
+          case "$out" in *"No contracts found"*|*"Could not read any configuration"*) exit 0;; esac;
+          printf "%s\n" "$out"; exit 1'
+        language: system
+        always_run: true
+        pass_filenames: false
+        require_serial: true
+
   # Lockfile consistency
   - repo: local
     hooks:

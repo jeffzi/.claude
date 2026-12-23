@@ -8,6 +8,7 @@ Never surface as drift.
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pyproject.toml`           | All of `[project]`, `[project.scripts]`, `[project.urls]`, `[project.optional-dependencies]`                                                |
 | `pyproject.toml`           | `requires-python`, `[tool.pyrefly] python-version`                                                                                          |
+| `pyproject.toml`           | All of `[tool.importlinter]`: the root package and every contract the project writes                                                        |
 | `pyproject.toml`           | `[tool.coverage.report] fail_under` (project may raise the floor)                                                                           |
 | `pyproject.toml`           | `[tool.pytest.ini_options] faulthandler_timeout` (tuned to the project's slowest test)                                                      |
 | `pyproject.toml`           | project-added `[tool.ruff.lint] per-file-ignores` globs and codes, `allowed-confusables`                                                    |

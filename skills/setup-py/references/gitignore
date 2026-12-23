@@ -18,6 +18,7 @@ htmlcov/
 coverage.xml
 .hypothesis/
 .pytest_cache/
+.import_linter_cache/
 
 # Environments
 .env

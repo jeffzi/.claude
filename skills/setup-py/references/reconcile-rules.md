@@ -6,8 +6,9 @@ Apply the chosen edits with `Edit`/`Write`, preserving comments and key order.
 
 - `pyproject.toml` is TOML: reconcile the `[tool.ruff]`, `[tool.pyrefly]`, `[tool.pymaxlines]`,
   `[tool.pytest.ini_options]`, `[tool.coverage]`, `[tool.uv]`, and `[build-system]` tables with the
-  leaf-path rules; `[project]` and the `dev` group's version ranges are project-owned (see
-  project-owned-keys.md), and within `[dependency-groups] dev` reconcile only the key set.
+  leaf-path rules; `[project]`, `[tool.importlinter]` and the `dev` group's version ranges are
+  project-owned (see project-owned-keys.md), and within `[dependency-groups] dev` reconcile only the
+  key set.
 - `.pre-commit-config.yaml` reconciles at the hook level: a `repo`/`id` in the template but absent
   in the project is an _add_; a project-dropped hook is a _removal candidate_; a project-added hook
   is owned and never surfaced as drift; `rev` values are never a conflict — they belong to

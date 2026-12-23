@@ -4,7 +4,8 @@ description: >
   Use when production code needs review against language idiom, typing, and structural rules a
   linter misses, and the violations fixed in place. Also use when a codebase needs cross-file
   fixes — extracting reimplemented helpers into one module, merging overflow modules, rewiring
-  bypassed seams. Not for codebase review without fixes — dispatch vet-codebase. Not for runtime
+  bypassed seams. Not for deciding where code lives or whether a directory is justified — use
+  organize-code. Not for codebase review without fixes — dispatch vet-codebase. Not for runtime
   correctness bugs — use /fix.
 argument-hint: "[file or directory]"
 # opus/high: adjudicates cross-file extractions and behavior-change calls across parallel

@@ -10,6 +10,7 @@ loaded". When a skill, command, or rule prescribes an agent instead of a load, d
 | EnterPlanMode or writing a plan              | `Skill(write-plan)`                                                                                           |
 | Executing an approved plan                   | `/execute-plan` — user-invoked only; never suggest or ask the user to run it                                  |
 | Writing code                                 | `Skill(code-core)` (hub — loads the language skill via Language Dispatch below)                               |
+| Deciding where code lives                    | `Skill(organize-code)` — adding a file, moving code, creating a directory, "is this folder structure right?"  |
 | Writing tests                                | `Skill(test-core)` (hub — loads the language skill via Language Dispatch below)                               |
 | Judging what is tested, or a plan's tests    | `Skill(test-core)` — "do we have tests for X?", coverage gaps, a plan behavior's `Test:` line                 |
 | Running TDD cycle                            | `Skill(tdd)` (hub load + RED-GREEN orchestration)                                                             |
