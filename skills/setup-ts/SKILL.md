@@ -34,13 +34,14 @@ a fixed destination in the project root:
 | `tsconfig.json`                                 | `tsconfig.json`                         |
 | `tsconfig.build.json`                           | `tsconfig.build.json`                   |
 | `vitest.config.ts`                              | `vitest.config.ts`                      |
-| `check-coverage-fresh.ts`                       | `scripts/check-coverage-fresh.ts`       |
-| `coverage-fresh.test.ts`                        | `tests/coverage-fresh.test.ts`          |
+| `vitest-coverage.ts`                            | `scripts/vitest-coverage.ts`            |
+| `vitest-coverage.test.ts`                       | `tests/vitest-coverage.test.ts`         |
 | `check-mise-lock.ts`                            | `scripts/check-mise-lock.ts`            |
 | `mise-lock.test.ts`                             | `tests/mise-lock.test.ts`               |
 | `import-exports.ts`                             | `scripts/import-exports.ts`             |
 | `import-exports.test.ts`                        | `tests/import-exports.test.ts`          |
 | `mise.toml`                                     | `mise.toml`                             |
+| `bootstrap.sh`                                  | `bootstrap.sh`                          |
 | `Taskfile.yml`                                  | `Taskfile.yml`                          |
 | `lefthook.yml`                                  | `lefthook.yml`                          |
 | `commitlintrc.json`                             | `.commitlintrc.json`                    |
@@ -61,7 +62,8 @@ a fixed destination in the project root:
 
 Copy to the **Destination** column name, not the template name; create missing destination
 directories (`scripts/`, `tests/`, `.github/workflows/`, `.github/actions/setup-mise/`) before
-copying. `mise.lock` has no template: `Skill(upgrade-ts)` generates it, and `update` never
+copying. `bootstrap.sh` must stay executable: copy it with `cp`, which keeps the mode, never
+`Write`. `mise.lock` has no template: `Skill(upgrade-ts)` generates it, and `update` never
 reconciles it. `editorconfig`, `gitignore`, and `npmrc` are stored dot-less, and `agents-md` and
 `agents-local-md` under neutralized names, because the real names would take effect on this skills
 repo itself (an `AGENTS.md` in `references/` would be auto-loaded as agent instructions when editing
@@ -161,5 +163,8 @@ Finish by reporting: files changed, keys added/updated/removed, and that `Skill(
 
 - **Eyeballing diffs.** Batched Read outputs "compared" visually let single-line differences slip
   through — the `diff` step is mandatory for every file pair.
+- **Replacing a house section of `AGENTS.md` wholesale.** The project's version often mixes the
+  house rules with facts about this project (its directories, entry files, commands). "Apply all"
+  replaces the rules; move the facts to a project-owned section first (reconcile-rules.md).
 - **Surfacing project-owned keys as drift.** The user sees noise conflicts on `cspell.json` words or
   `tsconfig` paths — exclude the owned keys before staging anything.

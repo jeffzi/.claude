@@ -23,6 +23,13 @@ Apply the chosen edits with `Edit`/`Write`, preserving comments and key order.
   `## Commands`, `## Tools (mise)`, `## Linter and type-checker configuration`, `## Module layout`,
   `## Doc comments`, and `## Spelling (cspell)` against the template; leave every other section
   untouched and never surface it as drift (see project-owned-keys.md).
+  - Before a house section takes the template's text, move every line of the project's version that
+    names something of the project's own (a path, a command, a package, a check, an entry file) into
+    the project-owned section that owns its topic, creating it if absent.
+  - `## Project layout` owns the layout facts; create it right after `## Module layout`.
+  - Rules the template's version now hands to a skill are dropped, not moved.
+  - "Apply all" accepts the template's rules; it never deletes the project's facts, so the move
+    needs no question of its own.
 - The `.github/workflows/*.yml` files reconcile at the job level: a template job absent in the
   project is an _add_; a template job that differs is one _conflict_ whose resolution is replace or
   keep the whole job (list its steps missing from the template, so the user can re-add their own);
@@ -33,6 +40,14 @@ Apply the chosen edits with `Edit`/`Write`, preserving comments and key order.
   no longer exist.
 - `.editorconfig` and the `scripts/` and `tests/` templates have no keys to merge — if one differs,
   offer replace-or-keep.
+- Retired templates: when the project still holds one of these files, stage its deletion as a
+  _removal candidate_ in the same decision as `Taskfile.yml`, since the old tasks call it.
+
+  | Retired file                      | Replaced by                     |
+  | --------------------------------- | ------------------------------- |
+  | `scripts/check-coverage-fresh.ts` | `scripts/vitest-coverage.ts`    |
+  | `tests/coverage-fresh.test.ts`    | `tests/vitest-coverage.test.ts` |
+
 - `.gitignore` and `.npmrc` are line-based and additive: ensure the template's lines exist, and keep
   project-added lines without surfacing them as drift.
 - `LICENSE` and the per-developer bootstrap files (`AGENTS.local.md`, `.mcp.json`) are project-owned

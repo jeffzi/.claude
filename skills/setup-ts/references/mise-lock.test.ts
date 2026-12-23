@@ -104,6 +104,33 @@ describe("checkMiseLock", () => {
     });
   });
 
+  describe("when an entry comes from the pypi backend", () => {
+    const CFN_LINT = "pypi:cfn-lint";
+
+    /** A pypi entry: no platform tables, and the uv lockfile mise records instead. */
+    function pypiEntry(uv: Record<string, string>): Record<string, unknown> {
+      return { version: "1.61.0", backend: CFN_LINT, uv };
+    }
+
+    it("returns without throwing when its uv lockfile has a digest", () => {
+      const text = lockfile({
+        [CFN_LINT]: [pypiEntry({ path: ".mise/locks/pypi-cfn-lint", digest: "sha256:abc" })],
+      });
+
+      expect(() => {
+        checkMiseLock(text);
+      }).not.toThrow();
+    });
+
+    it("throws naming the tool and version when its uv lockfile has no digest", () => {
+      const text = lockfile({ [CFN_LINT]: [pypiEntry({ path: ".mise/locks/pypi-cfn-lint" })] });
+
+      expect(() => {
+        checkMiseLock(text);
+      }).toThrow(`${CFN_LINT}@1.61.0 without a uv lockfile`);
+    });
+  });
+
   describe("when the lockfile has no tools table", () => {
     it.each([
       { shape: "missing", text: "lockfile_version = 3\n" },

@@ -36,17 +36,30 @@ function readEntries(tool: string, entries: unknown): LockedEntry[] {
   });
 }
 
-function platformGaps(tool: string, { version, table }: LockedEntry): string[] {
+function hasUvLock(uv: unknown): boolean {
+  return isTable(uv) && isNonEmptyString(uv["digest"]);
+}
+
+function entryGaps(tool: string, { version, table }: LockedEntry): string[] {
+  const backend = table["backend"];
+  if (typeof backend === "string" && backend.startsWith("pypi:")) {
+    return hasUvLock(table["uv"]) ? [] : [`${tool}@${version} without a uv lockfile`];
+  }
   return PLATFORMS.filter((platform) => !isLocked(table[`platforms.${platform}`])).map(
     (platform) => `${tool}@${version} on ${platform}`,
   );
 }
 
 /**
- * Fail unless every `mise.lock` entry has a url and checksum for each platform in `PLATFORMS`.
+ * Fail when `mise.lock` holds an entry that `mise install --locked` could not verify.
+ *
+ * A tool from a release download needs a url and a checksum on every platform in `PLATFORMS`. A
+ * tool from the pypi backend has no per-platform download: uv installs it from the lockfile its
+ * entry's `uv` table records, so it needs that table's `digest` instead.
  *
  * @param text - Contents of `mise.lock`.
- * @throws Error naming each gap as `tool@version on platform`, or the malformed part.
+ * @throws Error naming each gap as `tool@version on platform` or `tool@version without a uv
+ * lockfile`, in lockfile order, or the malformed part.
  */
 export function checkMiseLock(text: string): void {
   const lock = parse(text);
@@ -58,12 +71,12 @@ export function checkMiseLock(text: string): void {
   const gaps: string[] = [];
   for (const [tool, entries] of Object.entries(tools)) {
     for (const entry of readEntries(tool, entries)) {
-      gaps.push(...platformGaps(tool, entry));
+      gaps.push(...entryGaps(tool, entry));
     }
   }
 
   if (gaps.length > 0) {
-    throw new Error(`${LOCKFILE} lacks a url and checksum for ${gaps.join(", ")}`);
+    throw new Error(`${LOCKFILE} cannot verify ${gaps.join(", ")}`);
   }
 }
 

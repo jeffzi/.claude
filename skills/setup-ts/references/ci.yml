@@ -23,6 +23,7 @@ jobs:
     name: Build, test and check
     permissions:
       contents: read
+      pull-requests: read # the filter lists the pull request's changed files
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -37,6 +38,18 @@ jobs:
           # The secret scan reads every commit of the pull request.
           fetch-depth: 0
 
+      # On a push or a workflow_call `non_markdown` is empty, so every `!= 'false'` step runs.
+      - name: Find whether the pull request changes more than Markdown
+        id: changes
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: every # with `some`, every file matches `**`
+          filters: |
+            non_markdown:
+              - "**"
+              - "!**/*.md"
+
       - uses: ./.github/actions/setup-mise # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects the $/ form
         with:
           install_args: >-
@@ -45,17 +58,19 @@ jobs:
             aqua:lycheeverse/lychee' || '' }}
 
       - name: Test
+        if: steps.changes.outputs.non_markdown != 'false'
         run: task test
 
-      # The diff first: a rewritten file also fails check's coverage step with misleading advice.
+      # After the tests, so check's quality step finds fresh coverage and skips its own Vitest run.
       - name: Check
-        if: runner.os == 'Linux'
-        run: |
-          status=0
-          task check || status=$?
-          git diff --exit-code
-          exit "$status"
+        if: runner.os == 'Linux' && steps.changes.outputs.non_markdown != 'false'
+        run: task check && git diff --exit-code
+
+      # `secrets` scans every commit, and a Markdown file can hold a secret.
+      - name: Check the docs
+        if: runner.os == 'Linux' && steps.changes.outputs.non_markdown == 'false'
+        run: task check ONLY="md fmt links spelling secrets" && git diff --exit-code
 
       - name: Package
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.changes.outputs.non_markdown != 'false'
         run: task check-package

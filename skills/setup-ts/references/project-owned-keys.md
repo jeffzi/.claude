@@ -8,11 +8,11 @@ Never surface as drift.
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.oxlintrc.json`                 | `overrides` (entries and extra rules), `ignorePatterns`                                                                                                          |
 | `.markdownlint-cli2.jsonc`       | `ignores` (project may add entries)                                                                                                                              |
-| `fallow.json` → `.fallowrc.json` | `entry`                                                                                                                                                          |
-| `cspell.json`                    | `words` (project-added entries; the template's own words are adds)                                                                                               |
+| `fallow.json` → `.fallowrc.json` | `entry`, `boundaries`, project-added entries of `ignoreDependencies`, `duplicates.ignore` and the `health.thresholdOverrides` `files` globs                      |
+| `cspell.json`                    | `words` (project-added entries; the template's own words are adds), `ignoreRegExpList`                                                                           |
 | `tsconfig.build.json`            | `outDir`, `rootDir`, `include`                                                                                                                                   |
-| `tsconfig.json`                  | `paths`                                                                                                                                                          |
-| `vitest.config.ts`               | `coverage.thresholds` values                                                                                                                                     |
+| `tsconfig.json`                  | `paths`, `customConditions`, project-added `include` entries                                                                                                     |
+| `vitest.config.ts`               | `coverage.thresholds` values, project-added `coverage.include` globs, `ssr`                                                                                      |
 | `lefthook.yml`                   | none (project-added commands surface as removal candidates)                                                                                                      |
 | `mise.toml`                      | `[tools]` version ranges, and project-added tools                                                                                                                |
 | `Taskfile.yml`                   | project-added tasks and vars                                                                                                                                     |
@@ -30,6 +30,11 @@ project-added rules as owned.
 Within `devDependencies`, version ranges are project-owned — only the key set is reconciled
 (presence/absence); version bumps are `/upgrade-ts`'s job.
 
-Everything else is a house rule — in particular `tsconfig.json` `include` and `noEmit`, which carry
-the tests-are-type-checked rule: `tsconfig.json` is the check/editor config covering `src`, `tests`,
-`scripts` and `vitest.config.ts`, `tsconfig.build.json` is the emit config covering `src` only.
+A project-added entry of a list (a glob, a dependency name, an `include` path) is owned; every entry
+the template ships in that list is a house rule and an _add_ when missing. A workspace project adds
+its `packages/*` paths this way without each `update` surfacing them as conflicts.
+
+Everything else is a house rule — in particular the template's `tsconfig.json` `include` entries and
+`noEmit`, which carry the tests-are-type-checked rule: `tsconfig.json` is the check/editor config
+covering `src`, `tests`, `scripts` and `vitest.config.ts`, `tsconfig.build.json` is the emit config
+covering `src` only.

@@ -10,14 +10,17 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Turn off mise exec's auto-install
+    # uv installs pypi tools from wheels only, as Taskfile.yml's env sets for every task.
+    - name: Turn off mise exec's auto-install and uv's source builds
       shell: bash
-      run: echo "MISE_EXEC_AUTO_INSTALL=false" >>"$GITHUB_ENV"
+      run: |
+        echo "MISE_EXEC_AUTO_INSTALL=false" >>"$GITHUB_ENV"
+        echo "UV_NO_BUILD=1" >>"$GITHUB_ENV"
     - name: Read mise.toml's min_version
       id: min-version
       shell: bash
       run: sed -n 's/^min_version = "\(.*\)"$/version=\1/p' mise.toml >>"$GITHUB_OUTPUT"
-    - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+    - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       with:
         version: ${{ steps.min-version.outputs.version }}
         install_args: ${{ inputs.install_args }}

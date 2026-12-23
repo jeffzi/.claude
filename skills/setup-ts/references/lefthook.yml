@@ -45,18 +45,18 @@ commit-msg:
 pre-push:
   piped: true
   commands:
+    # Tests first, so check's quality step finds fresh coverage and skips its own Vitest run.
     test:
       priority: 1
       run: mise exec -- task test
-    # check fixes files and exits 0, so a rewrite would only fail in CI.
+    # check fixes files in place and still exits 0, so compare the tracked changes before and after:
+    # a rewrite means the commits being pushed would fail CI's git diff check.
     check:
       priority: 2
       run: |
         before=$(git diff)
-        status=0
-        mise exec -- task check || status=$?
+        mise exec -- task check || exit 1
         if [ "$before" != "$(git diff)" ]; then
           echo "task check rewrote files: commit the fixes, then push again" >&2
           exit 1
         fi
-        exit "$status"
